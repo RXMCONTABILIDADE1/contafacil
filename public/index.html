@@ -54,9 +54,9 @@ body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--
 .logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--navy);font-weight:800;font-size:18px;flex-shrink:0;box-shadow:0 4px 12px rgba(201,168,76,.4)}
 .logo h1{font-size:16px;font-weight:700;color:var(--white);letter-spacing:-.3px}
 .logo p{font-size:10px;color:rgba(201,168,76,.8);margin-top:1px}
-nav{padding:16px 12px;flex:1;overflow-y:auto}
-.nav-section{font-size:9px;color:rgba(201,168,76,.6);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:8px 8px 4px;margin-top:8px}
-.nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;color:rgba(255,255,255,.7);font-size:13px;transition:all .2s;border-radius:var(--radius2);margin-bottom:2px;position:relative}
+nav{padding:10px 12px;flex:1;overflow-y:auto}
+.nav-section{font-size:9px;color:rgba(201,168,76,.6);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:6px 8px 3px;margin-top:6px}
+.nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;color:rgba(255,255,255,.7);font-size:13px;transition:all .2s;border-radius:var(--radius2);margin-bottom:2px;position:relative}
 .nav-item:hover{background:rgba(255,255,255,.1);color:var(--white)}
 .nav-item.active{background:linear-gradient(135deg,rgba(201,168,76,.25),rgba(201,168,76,.1));color:var(--gold2);font-weight:600}
 .nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:var(--gold);border-radius:0 3px 3px 0}
@@ -81,7 +81,7 @@ nav{padding:16px 12px;flex:1;overflow-y:auto}
 .metric{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
 .metric::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--navy),var(--gold))}
 .metric-icon{font-size:24px;margin-bottom:8px;display:block}
-.metric-label{font-size:11px;color:var(--text3);margin-bottom:4px;font-weight:500;text-transform:uppercase;letter-spacing:.05em}
+.metric-label{font-size:12px;color:var(--text2);margin-bottom:4px;font-weight:600}
 .metric-val{font-size:28px;font-weight:800;color:var(--text);letter-spacing:-1px}
 .metric-val.danger{color:var(--danger)}.metric-val.warn{color:var(--warn)}.metric-val.ok{color:var(--ok)}.metric-val.blue{color:var(--info)}.metric-val.gold{color:var(--gold)}
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:16px;box-shadow:var(--shadow)}
@@ -294,21 +294,24 @@ select.fi option{background:var(--card)}
       <div><h1>ContaFácil</h1><p>Obrigações Acessórias</p></div>
     </div>
     <nav>
-      <div class="nav-section">Principal</div>
+      <div class="nav-section">Rotina</div>
       <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span> Dashboard</div>
       <div class="nav-item" onclick="showPage('agenda')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span> Agenda</div>
-      <div class="nav-section">Gestão</div>
       <div class="nav-item" onclick="showPage('tarefas')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> Tarefas</div>
+      <div class="nav-item" onclick="showPage('notificacoes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> Notificações <span class="badge" id="badge-nav" style="display:none">0</span></div>
+      <div class="nav-section">Carteira</div>
       <div class="nav-item" onclick="showPage('clientes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Clientes</div>
       <div class="nav-item" onclick="showPage('financeiro')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12V8H6a2 2 0 0 1 0-4h12v4"/><path d="M4 6v12a2 2 0 0 0 2 2h14v-4"/><path d="M18 12a2 2 0 0 0 0 4h4v-4z"/></svg></span> Financeiro</div>
-      <div class="nav-section">Outros</div>
-      <div class="nav-item" onclick="showPage('calendario')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span> Calendário</div>
-      <div class="nav-item" onclick="showPage('notificacoes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> Notificações <span class="badge" id="badge-nav" style="display:none">0</span></div>
+      <div class="nav-section">Fiscal</div>
       <div class="nav-item" onclick="showPage('obrigacoes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg></span> Obrigações</div>
+      <div class="nav-item" onclick="showPage('calendario')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span> Calendário</div>
+      <div class="nav-section">Reforma 2027</div>
       <div class="nav-item" onclick="showPage('reforma')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></svg></span> Reforma Tributária</div>
       <div class="nav-item" onclick="showPage('opcoes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14l2 2 4-4"/></svg></span> <span id="nav-opcoes-lbl">Opções 2027</span> <span class="badge" id="badge-opcoes" style="display:none">0</span></div>
-      <div class="nav-item" onclick="showPage('cct')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="11" cy="14" r="3"/><path d="M13.2 16.2 16 19"/></svg></span> CCT <span class="badge" id="badge-cct" style="display:none">0</span></div>
+      <div class="nav-section">Consultas</div>
       <div class="nav-item" onclick="showPage('monitor')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg></span> Monitor Fiscal <span class="badge" id="badge-monitor" style="display:none">0</span></div>
+      <div class="nav-item" onclick="showPage('cct')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><circle cx="11" cy="14" r="3"/><path d="M13.2 16.2 16 19"/></svg></span> CCT <span class="badge" id="badge-cct" style="display:none">0</span></div>
+      <div class="nav-section">Sistema</div>
       <div class="nav-item" onclick="showPage('config')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></span> Configurações</div>
     </nav>
     <div class="sidebar-footer">
@@ -351,39 +354,39 @@ select.fi option{background:var(--card)}
       <div class="page active" id="page-dashboard">
         <div class="metrics" id="metrics"></div>
         <div class="card" id="dash-alertas" style="display:none;border-left:4px solid var(--gold)">
-          <div class="card-header"><span class="card-title">🔔 Central de alertas — documentos <span class="sb sat" id="dash-alertas-qtd"></span></span></div>
+          <div class="card-header"><span class="card-title">Central de alertas — documentos <span class="sb sat" id="dash-alertas-qtd"></span></span></div>
           <div id="dash-alertas-corpo"></div>
         </div>
         <div class="dash-grid">
           <div class="card">
-            <div class="card-header"><span class="card-title">📅 Obrigações da competência <span id="dash-comp" style="font-weight:500;color:var(--text3)"></span></span><button class="btn btn-sec btn-sm" onclick="showPage('tarefas')">Ver tarefas →</button></div>
+            <div class="card-header"><span class="card-title">Obrigações da competência <span id="dash-comp" style="font-weight:500;color:var(--text3)"></span></span><button class="btn btn-sec btn-sm" onclick="showPage('tarefas')">Ver tarefas →</button></div>
             <div class="dash-body" id="dash-mes"></div>
           </div>
           <div>
             <div class="card">
-              <div class="card-header"><span class="card-title">🔴 Clientes com obrigação em atraso</span></div>
+              <div class="card-header"><span class="card-title">Clientes com obrigação em atraso</span></div>
               <div id="dash-atraso"></div>
             </div>
             <div class="card" id="dash-ret-card" style="display:none">
-              <div class="card-header"><span class="card-title">↻ Retificações pendentes <span class="sb sret" id="dash-ret-qtd"></span></span><button class="btn btn-sec btn-sm" onclick="showPage('tarefas')">Ver todas →</button></div>
+              <div class="card-header"><span class="card-title">Retificações pendentes <span class="sb sret" id="dash-ret-qtd"></span></span><button class="btn btn-sec btn-sm" onclick="showPage('tarefas')">Ver todas →</button></div>
               <div id="dash-ret"></div>
             </div>
           </div>
         </div>
         <div class="dash-grid">
           <div class="card" id="dash-opcoes" style="display:none">
-            <div class="card-header"><span class="card-title">🗳 Opções <span class="opc-ano-lbl"></span> — avisos</span><button class="btn btn-sec btn-sm" onclick="showPage('opcoes')">Abrir →</button></div>
+            <div class="card-header"><span class="card-title">Opções <span class="opc-ano-lbl"></span></span><button class="btn btn-sec btn-sm" onclick="showPage('opcoes')">Abrir →</button></div>
             <div id="dash-opc-ph"></div>
             <ul class="opc-avisos" id="dash-opc-avisos"></ul>
           </div>
           <div class="card">
-            <div class="card-header"><span class="card-title">💰 Financeiro do mês</span><button class="btn btn-sec btn-sm" onclick="showPage('financeiro')">Abrir →</button></div>
+            <div class="card-header"><span class="card-title">Financeiro do mês</span><button class="btn btn-sec btn-sm" onclick="showPage('financeiro')">Abrir →</button></div>
             <div class="dash-body" id="dash-fin"></div>
           </div>
         </div>
         <div class="card">
           <div class="card-header">
-            <span class="card-title">⚡ Tarefas urgentes — próximos 7 dias</span>
+            <span class="card-title">Tarefas urgentes — próximos 7 dias</span>
             <button class="btn btn-sec btn-sm" onclick="showPage('tarefas')">Ver todas →</button>
           </div>
           <table class="tbl">
@@ -407,7 +410,7 @@ select.fi option{background:var(--card)}
         <div id="agenda-atrasados-card" style="display:none">
           <div class="card" style="border-left:4px solid var(--warn);margin-bottom:16px">
             <div class="card-header" style="background:rgba(217,119,6,.06)">
-              <span class="card-title" style="color:var(--warn)">⚠️ Itens atrasados</span>
+              <span class="card-title" style="color:var(--warn)">Itens atrasados</span>
               <button class="btn btn-sm" style="background:var(--warn);color:#fff;border:none" onclick="moverTodosParaHoje()">→ Mover todos para hoje</button>
             </div>
             <div id="agenda-atrasados"></div>
@@ -415,7 +418,7 @@ select.fi option{background:var(--card)}
         </div>
         <div id="agenda-vencimentos-card" style="display:none">
           <div class="card" style="margin-bottom:16px;border-left:4px solid var(--navy)">
-            <div class="card-header"><span class="card-title">📋 Obrigações que vencem hoje</span></div>
+            <div class="card-header"><span class="card-title">Obrigações que vencem hoje</span></div>
             <div id="agenda-vencimentos"></div>
           </div>
         </div>
@@ -433,7 +436,7 @@ select.fi option{background:var(--card)}
         <div id="view-tarefas-lista">
           <div class="card" id="ret-card">
             <div class="card-header">
-              <span class="card-title">↻ Retificações <span class="sb sret" id="ret-qtd" style="margin-left:4px">0</span></span>
+              <span class="card-title">Retificações <span class="sb sret" id="ret-qtd" style="margin-left:4px">0</span></span>
               <div style="display:flex;gap:8px;align-items:center">
                 <div class="ret-tabs">
                   <button class="fb active" id="ret-tab-Pendente" onclick="loadRetificacoes('Pendente')">A retificar</button>
@@ -449,7 +452,7 @@ select.fi option{background:var(--card)}
           </div>
           <div class="card">
             <div class="card-header">
-              <span class="card-title">👥 Selecione uma empresa</span>
+              <span class="card-title">Selecione uma empresa</span>
               <div style="display:flex;gap:8px;align-items:center">
                 <input class="fi" type="text" id="busca-empresa-tarefas" placeholder="🔍 Buscar empresa..." oninput="filtrarEmpresasTarefas()" style="width:220px;padding:7px 12px">
                 <button class="btn btn-sec btn-sm" onclick="imprimirTarefasGeral()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
@@ -512,7 +515,7 @@ select.fi option{background:var(--card)}
         <div id="view-clientes-lista">
           <div class="card">
             <div class="card-header">
-              <span class="card-title">👥 Carteira de Clientes</span>
+              <span class="card-title">Carteira de clientes</span>
               <div style="display:flex;gap:8px;align-items:center">
                 <input class="fi" type="text" id="busca-cliente" placeholder="🔍 Nome, CNPJ ou nº..." oninput="filtrarClientes()" style="width:200px;padding:7px 12px">
                 <button class="btn btn-sec btn-sm" onclick="imprimirClientes()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
@@ -544,7 +547,7 @@ select.fi option{background:var(--card)}
           </div>
           <div class="card" style="margin-bottom:16px">
             <div class="card-header">
-              <span class="card-title">📋 Dados da Empresa</span>
+              <span class="card-title">Dados da empresa</span>
               <button class="btn btn-primary btn-sm" onclick="openModal('task')">+ Nova tarefa</button>
             </div>
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
@@ -559,7 +562,7 @@ select.fi option{background:var(--card)}
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:16px" id="d-metricas"></div>
           <div class="card" style="margin-bottom:16px">
             <div class="card-header">
-              <span class="card-title">📲 Portal do cliente e documentos</span>
+              <span class="card-title">Portal do cliente e documentos</span>
               <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <button class="btn btn-sec btn-sm" onclick="whatsCliente()" title="Abrir o WhatsApp com a mensagem pronta">💬 WhatsApp</button>
                 <button class="btn btn-sec btn-sm" onclick="copiarLinkPortal()" title="Copiar o link pessoal do portal">🔗 Copiar link</button>
@@ -572,7 +575,7 @@ select.fi option{background:var(--card)}
           </div>
           <div class="card" style="margin-bottom:16px">
             <div class="card-header">
-              <span class="card-title">🧾 Notas Fiscais (SEFAZ)</span>
+              <span class="card-title">Notas fiscais (SEFAZ)</span>
               <div style="display:flex;gap:8px;align-items:center">
                 <input type="month" id="notas-mes-ref" class="fi" style="width:135px;padding:5px 8px;font-size:11px" onchange="renderNotasFiltradas()" title="Filtrar por mês">
                 <button class="btn btn-sec btn-sm" onclick="document.getElementById('input-certificado').click()">📎 Certificado A1</button>
@@ -586,7 +589,7 @@ select.fi option{background:var(--card)}
           </div>
           <div class="card">
             <div class="card-header">
-              <span class="card-title">📋 Tarefas / Obrigações</span>
+              <span class="card-title">Tarefas e obrigações</span>
               <div class="filters" id="d-task-filters">
                 <button class="fb active" onclick="filtrarTarefasDetalhe('todos',this)">Todas</button>
                 <button class="fb" onclick="filtrarTarefasDetalhe('Pendente',this)">Pendentes</button>
@@ -620,7 +623,7 @@ select.fi option{background:var(--card)}
         <div class="metrics" id="fin-metrics"></div>
         <div class="card">
           <div class="card-header">
-            <span class="card-title">💰 Controle de Honorários</span>
+            <span class="card-title">Controle de honorários</span>
             <div style="display:flex;gap:8px;align-items:center">
               <input type="month" class="fi" id="fin-mes" style="width:170px" onchange="loadFinanceiro()">
               <button class="btn btn-gold btn-sm" onclick="gerarMes()">+ Gerar mês</button>
@@ -640,7 +643,7 @@ select.fi option{background:var(--card)}
       <div class="page" id="page-notificacoes">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">🔔 Notificações</span>
+            <span class="card-title">Notificações</span>
             <button class="btn btn-sec btn-sm" onclick="lerTodas()">✓ Marcar todas como lidas</button>
           </div>
           <div id="notifs-list"></div>
@@ -669,9 +672,9 @@ select.fi option{background:var(--card)}
             • <strong>Vende principalmente pra outras empresas fora do Simples (B2B)?</strong> Vale considerar o híbrido — no Simples normal, o comprador só aproveita um crédito parcial (o que pode fazer ele preferir outro fornecedor que dê crédito cheio). No híbrido, o cliente perde um pouco da simplicidade do Simples, mas o comprador aproveita o crédito integral do IBS/CBS.<br>
             <span style="color:var(--text3)">Essa é uma orientação geral — a decisão final depende do perfil de cada cliente. Não substitui análise específica.</span>
           </div>
-          <div class="card-title" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">🧮 Calculadora CBS 2027 — Presumido, Real e Simples · por dentro e por fora <a class="btn btn-sec btn-sm" href="/calculadora-cbs.html" target="_blank" rel="noopener">Abrir em tela cheia ↗</a></div>
+          <div class="card-title" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Calculadora CBS 2027 — Presumido, Real e Simples · por dentro e por fora <a class="btn btn-sec btn-sm" href="/calculadora-cbs.html" target="_blank" rel="noopener">Abrir em tela cheia ↗</a></div>
           <iframe src="/calculadora-cbs.html" title="Calculadora CBS 2027" loading="lazy" style="width:100%;height:1500px;border:1px solid var(--border,#ddd);border-radius:8px;margin-bottom:28px;background:transparent"></iframe>
-          <div class="card-title" style="margin-bottom:16px">🧮 Simples: DAS normal vs. Híbrido (por cliente)</div>
+          <div class="card-title" style="margin-bottom:16px">Simples: DAS normal vs. Híbrido (por cliente)</div>
           <div class="fg"><label class="fl">Cliente (opcional)</label>
             <select class="fi" id="rf-cliente" onchange="selecionarClienteReforma()"><option value="">— Nenhum, calcular avulso —</option></select>
             <div id="rf-cliente-info" style="font-size:11px;color:var(--text3);margin-top:5px"></div>
@@ -737,7 +740,7 @@ select.fi option{background:var(--card)}
         <div class="metrics" id="opc-metrics"></div>
         <div class="opc-bar" id="opc-bar"></div>
         <div class="card" id="opc-avisos-card">
-          <div class="card-header"><span class="card-title">⏰ Avisos e prazos</span><span style="font-size:11px;color:var(--text3)" id="opc-datas"></span></div>
+          <div class="card-header"><span class="card-title">Avisos e prazos</span><span style="font-size:11px;color:var(--text3)" id="opc-datas"></span></div>
           <ul class="opc-avisos" id="opc-avisos"></ul>
         </div>
         <div class="card">
@@ -791,7 +794,7 @@ select.fi option{background:var(--card)}
           </div>
         </div>
         <div class="card">
-          <div class="card-header"><span class="card-title">🔔 O que mudou <span style="font-weight:500;color:var(--text3)">(últimos 90 dias)</span></span></div>
+          <div class="card-header"><span class="card-title">O que mudou <span style="font-weight:500;color:var(--text3)">(últimos 90 dias)</span></span></div>
           <div id="mf-mudancas"></div>
         </div>
         <div class="card">
@@ -814,7 +817,7 @@ select.fi option{background:var(--card)}
 
       <div class="page" id="page-config">
         <div class="card" style="max-width:540px;padding:24px">
-          <div class="card-title" style="margin-bottom:20px;font-size:16px">⚙️ Configuração de E-mail</div>
+          <div class="card-title" style="margin-bottom:20px;font-size:16px">Configuração de e-mail</div>
           <div class="fg"><label class="fl">E-mail do escritório</label><input class="fi" type="email" id="cfg-email" placeholder="contabilidade@escritorio.com.br"></div>
           <div class="fr">
             <div class="fg"><label class="fl">Antecedência</label>
@@ -833,7 +836,7 @@ select.fi option{background:var(--card)}
           </div>
         </div>
         <div class="card" style="max-width:540px;padding:24px">
-          <div class="card-title" style="margin-bottom:6px;font-size:16px">🔒 Senha do Financeiro</div>
+          <div class="card-title" style="margin-bottom:6px;font-size:16px">Senha do Financeiro</div>
           <div style="font-size:12px;color:var(--text3);margin-bottom:16px">Para trocar, informe a senha atual do financeiro. Se esqueceu, use a sua senha de login do ContaFácil.</div>
           <div class="fg"><label class="fl">Senha atual do financeiro (ou senha de login)</label><input class="fi" type="password" id="cfg-fin-atual" autocomplete="off"></div>
           <div class="fr">
@@ -843,7 +846,7 @@ select.fi option{background:var(--card)}
           <button class="btn btn-primary" onclick="trocarSenhaFinanceiro()">🔒 Salvar nova senha</button>
         </div>
         <div class="card" style="max-width:540px;padding:24px">
-          <div class="card-title" style="margin-bottom:6px;font-size:16px">🔑 Senha de login</div>
+          <div class="card-title" style="margin-bottom:6px;font-size:16px">Senha de login</div>
           <div style="font-size:12px;color:var(--text3);margin-bottom:16px">A senha que você usa para entrar no ContaFácil. Use pelo menos 8 caracteres.</div>
           <div class="fg"><label class="fl">Senha atual</label><input class="fi" type="password" id="cfg-login-atual" autocomplete="current-password"></div>
           <div class="fr">
@@ -1329,9 +1332,8 @@ function showPage(p) {
   document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
-  const labels = ['dashboard','agenda','tarefas','clientes','financeiro','calendario','notificacoes','obrigacoes','reforma','opcoes','cct','monitor','config'];
-  document.querySelectorAll('.nav-item')[labels.indexOf(p)]?.classList.add('active');
-  const titles = {dashboard:'Dashboard',agenda:'📋 Agenda Diária',tarefas:'✓ Tarefas',calendario:'📅 Calendário Fiscal',clientes:'👥 Carteira de Clientes',financeiro:'💰 Financeiro',notificacoes:'🔔 Notificações',obrigacoes:'📄 Obrigações Acessórias',reforma:'🧮 Reforma Tributária',opcoes:'🗳 Opções '+OPC_ANO+' — Simples e IBS/CBS',cct:'📑 CCT — Convenções Coletivas',monitor:'🛡 Monitor Fiscal',config:'⚙️ Configurações'};
+  document.querySelector(`.nav-item[onclick="showPage('${p}')"]`)?.classList.add('active');
+  const titles = {dashboard:'Dashboard',agenda:'Agenda do dia',tarefas:'Tarefas',calendario:'Calendário fiscal',clientes:'Carteira de clientes',financeiro:'Financeiro',notificacoes:'Notificações',obrigacoes:'Obrigações acessórias',reforma:'Reforma Tributária',opcoes:'Opções '+OPC_ANO+' — Simples e puro/híbrido',cct:'CCT — Convenções coletivas',monitor:'Monitor Fiscal',config:'Configurações'};
   document.getElementById('page-title').textContent = titles[p] || '';
   closeModal('task'); closeModal('client'); fecharOpcModais(); fecharCct();
   if(p==='dashboard') loadDashboard();
