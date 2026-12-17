@@ -41,7 +41,7 @@ function garantirTabelas() {
 }
 
 // ---------- normalização dos dados ----------
-const so14 = v => String(v || '').replace(/\D/g, '');
+const so14 = v => String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); // aceita CNPJ alfanumérico
 
 // 'S' / 'N' / '' (vazio = sem informação)
 function sn(v) {

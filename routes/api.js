@@ -5,7 +5,7 @@ const { enviarTesteEmail } = require('../services/email');
 const sefaz = require('../services/sefaz');
 const opc = require('../services/opcoes');
 const bcrypt = require('bcryptjs');
-const { consultarCnpj, cnpjValido } = require('../services/cnpj');
+const { consultarCnpj, cnpjValido, normCnpj, fmtCnpj } = require('../services/cnpj');
 const { listarRetificacoes } = require('../services/retificacoes');
 
 // Competência retroativa: a competência MM/AAAA vence no mês seguinte.
@@ -265,19 +265,18 @@ router.post('/clientes', async (req, res) => {
 
 // IMPORTAÇÃO EM MASSA (a tela lê o CSV e envia as linhas já organizadas)
 const REGIMES_VALIDOS = ['MEI', 'Simples Nacional', 'Lucro Presumido', 'Lucro Real', 'Associação'];
-const fmtCnpj = d => d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5');
 router.post('/clientes/importar', async (req, res) => {
   try {
     const linhas = Array.isArray(req.body?.clientes) ? req.body.clientes : null;
     if (!linhas || !linhas.length) return res.status(400).json({erro:'Nenhum cliente para importar'});
     if (linhas.length > 300) return res.status(400).json({erro:'Envie no máximo 300 clientes por vez'});
     const existentes = await all(`SELECT cnpj FROM clientes WHERE ativo=1 AND cnpj IS NOT NULL AND cnpj <> ''`);
-    const jaTem = new Set(existentes.map(c => String(c.cnpj).replace(/\D/g, '')).filter(Boolean));
+    const jaTem = new Set(existentes.map(c => normCnpj(c.cnpj)).filter(Boolean));
     let criados = 0; const ignorados = [];
     for (let i = 0; i < linhas.length; i++) {
       const l = linhas[i] || {}; const n = i + 1;
       const nome = String(l.nome || '').trim().slice(0, 200);
-      const cnpjNum = String(l.cnpj || '').replace(/\D/g, '');
+      const cnpjNum = normCnpj(l.cnpj);
       if (!nome) { ignorados.push({linha: n, motivo: 'Sem nome'}); continue; }
       if (!REGIMES_VALIDOS.includes(l.regime)) { ignorados.push({linha: n, nome, motivo: 'Regime inválido'}); continue; }
       if (cnpjNum && (cnpjNum.length !== 14 || !cnpjValido(cnpjNum))) { ignorados.push({linha: n, nome, motivo: 'CNPJ inválido'}); continue; }
@@ -303,7 +302,7 @@ router.put('/clientes/:id', async (req, res) => {
     await run('UPDATE clientes SET nome=?,cnpj=?,regime=?,segmento=?,responsavel=?,email=?,honorario=?,uf=?,whatsapp=COALESCE(?,whatsapp) WHERE id=?',
       [nome, cnpj||'', regime, segmento||'', responsavel||'', email||'', honorario||0, uf||'', whatsapp === undefined ? null : String(whatsapp), req.params.id]);
     // Salvar pelo cadastro completo tira a marca de pré-cadastro quando o CNPJ foi informado
-    if ((cnpj||'').replace(/\D/g,'').length === 14) await run('UPDATE clientes SET pre_cadastro=0 WHERE id=?', [req.params.id]);
+    if (normCnpj(cnpj).length === 14) await run('UPDATE clientes SET pre_cadastro=0 WHERE id=?', [req.params.id]);
     res.json({mensagem:'Cliente atualizado'});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
@@ -737,9 +736,9 @@ async function histOpcao(opcaoId, descricao) {
 // Localiza o cliente pelo id, CNPJ ou nome exato; se não existir, cria pré-cadastro
 async function clienteParaOpcao({ cliente_id, nome, cnpj, regime, uf, email }) {
   if (cliente_id) return { id: Number(cliente_id), criado: false };
-  const cnpjNum = (cnpj||'').replace(/\D/g,'');
+  const cnpjNum = normCnpj(cnpj);
   if (cnpjNum.length === 14) {
-    const c = await get(`SELECT id FROM clientes WHERE ativo=1 AND regexp_replace(COALESCE(cnpj,''),'[^0-9]','','g')=?`, [cnpjNum]);
+    const c = await get(`SELECT id FROM clientes WHERE ativo=1 AND regexp_replace(upper(COALESCE(cnpj,'')),'[^0-9A-Z]','','g')=?`, [cnpjNum]);
     if (c) return { id: c.id, criado: false };
   }
   const porNome = await get(`SELECT id FROM clientes WHERE ativo=1 AND lower(trim(nome))=lower(trim(?))`, [nome]);

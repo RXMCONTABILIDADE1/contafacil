@@ -10,16 +10,16 @@
 <style>
 /* Layout: guia de recolhimento — formulário à esquerda, "comprovante" de cálculo à direita */
 :root{
-  --bg:#f3f4f1; --paper:#ffffff; --ink:#1b2622; --muted:#5d6b65; --line:#d6dbd6;
-  --accent:#0f6b4f; --accent-soft:#e3f0ea; --warn:#a4400f; --warn-soft:#f8e9df; --good:#1d7a3e;
+  --bg:#f5f6fa; --paper:#ffffff; --ink:#111a3d; --muted:#5b6380; --line:#dde1ec;
+  --accent:#001483; --accent-soft:#e8ecfb; --warn:#a4400f; --warn-soft:#f8e9df; --good:#1d7a3e;
   --display:"Archivo",system-ui,sans-serif; --body:"Archivo",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#121816; --paper:#1a2320; --ink:#e6ece9; --muted:#9aaba3; --line:#2f3b37;
-  --accent:#4cc79a; --accent-soft:#1d3a30; --warn:#f0965e; --warn-soft:#3a271c; --good:#5fd38a; color-scheme:dark}}
+  --bg:#0b0f1e; --paper:#161c33; --ink:#e7eaf5; --muted:#a5acc4; --line:#262e4d;
+  --accent:#8fa2ff; --accent-soft:#1c2550; --warn:#f0965e; --warn-soft:#3a271c; --good:#5fd38a; color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#121816; --paper:#1a2320; --ink:#e6ece9; --muted:#9aaba3; --line:#2f3b37;
-  --accent:#4cc79a; --accent-soft:#1d3a30; --warn:#f0965e; --warn-soft:#3a271c; --good:#5fd38a; color-scheme:dark}
+  --bg:#0b0f1e; --paper:#161c33; --ink:#e7eaf5; --muted:#a5acc4; --line:#262e4d;
+  --accent:#8fa2ff; --accent-soft:#1c2550; --warn:#f0965e; --warn-soft:#3a271c; --good:#5fd38a; color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
@@ -77,6 +77,24 @@ tr.tot td{font-weight:700;border-bottom:0}
 .notes{font-size:13px;color:var(--muted);display:grid;gap:6px}
 .notes p{margin:0;max-width:80ch}
 .notes strong{color:var(--ink)}
+/* CNPJ e comparativo */
+.cnpj-box{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.cnpj-box label{flex:1;min-width:220px}
+.cnpj-box button,.btn{font:inherit;font-size:14px;font-weight:600;border:0;background:var(--accent);color:#fff;padding:9px 16px;border-radius:6px;cursor:pointer}
+:root[data-theme="dark"] .cnpj-box button{color:#0b0f1e}
+.cnpj-res{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.cnpj-res b{color:var(--ink)}
+.cnpj-res .err{color:var(--warn)}
+.cmp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.cmp{grid-template-columns:1fr}}
+.cmp .card{gap:4px;align-content:start}
+.cmp .card.best{border:2px solid var(--accent);background:var(--accent-soft)}
+.cmp .card.off{opacity:.5}
+.cmp .selo{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.06em;min-height:16px}
+.cmp table{font-size:12.5px;margin-top:6px}
+.cmp td{padding:4px 0}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:640px){.row3{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){.bar .f{transition:none}}
 </style>
 <script>
@@ -95,6 +113,15 @@ set();new MutationObserver(set).observe(p,{attributes:true,attributeFilter:['dat
     <h1>Calculadora CBS 2027</h1>
     <p>Compare o PIS/Cofins de hoje com a CBS + IBS de 2027, usando a alíquota de referência de 10,5% fixada pela Resolução do Senado nº 61/2026 (DOU de 11/12/2026). Em 2027 a CBS cobrada é de 10,4% (10,5% − 0,1 p.p.) e o IBS de teste é de 0,1%.</p>
   </header>
+
+  <section class="panel" aria-label="Buscar empresa pelo CNPJ">
+    <h2>Buscar empresa pelo CNPJ</h2>
+    <div class="cnpj-box">
+      <label><b>CNPJ (numérico ou alfanumérico)</b><input id="cnpjBusca" type="text" placeholder="00.000.000/0001-00 ou 12.ABC.345/01DE-35" autocomplete="off" maxlength="18"></label>
+      <button id="cnpjBtn" type="button">Buscar</button>
+    </div>
+    <div class="cnpj-res" id="cnpjRes"><span>Puxa da Receita o regime (Simples/MEI), a atividade principal e preenche a calculadora e o comparativo. Dá para ajustar à mão depois.</span></div>
+  </section>
 
   <div class="grid">
     <section class="panel" aria-label="Dados da empresa">
@@ -172,6 +199,31 @@ set();new MutationObserver(set).observe(p,{attributes:true,attributeFilter:['dat
       <div class="notes" id="notes"></div>
     </section>
   </div>
+
+  <section class="panel" aria-label="Comparar regimes">
+    <h2>Comparar regimes em 2027 · Simples puro × Simples híbrido × Lucro Presumido</h2>
+    <div class="row3">
+      <label><b>Receita do mês (R$)</b><input id="cpReceita" type="number" min="0" step="100" value="50000"></label>
+      <label><b>RBT12 · receita 12 meses (R$)</b><input id="cpRbt12" type="number" min="0" step="1000" value="600000"></label>
+      <label><b>Atividade</b>
+        <select id="cpAtiv"><option value="servico">Serviços</option><option value="comercio">Comércio</option><option value="industria">Indústria</option></select></label>
+    </div>
+    <div class="row3">
+      <label><b>Anexo do Simples</b>
+        <select id="cpAnexo"><option value="I">Anexo I · Comércio</option><option value="II">Anexo II · Indústria</option><option value="III" selected>Anexo III · Serviços</option><option value="IV">Anexo IV · Serviços (CPP fora)</option><option value="V">Anexo V · Serviços</option></select></label>
+      <label><b>ISS/ICMS efetivo no Presumido (% da receita)</b><input id="cpLocal" type="number" min="0" step="0.5" value="5"></label>
+      <label><b>Folha de pagamento do mês (R$)</b><input id="cpFolha" type="number" min="0" step="100" value="8000"></label>
+    </div>
+    <div class="row3">
+      <label><b>Compras de fornecedores do regime regular (R$)</b><input id="cpCompras" type="number" min="0" step="100" value="5000"></label>
+      <label><b>INSS patronal + RAT + terceiros (%)</b><input id="cpInss" type="number" min="0" step="0.1" value="27.8"></label>
+      <label><b>Redução setorial da CBS/IBS</b>
+        <select id="cpRed"><option value="0">Nenhuma</option><option value="30">30% (profissões regulamentadas)</option><option value="60">60% (saúde, educação etc.)</option></select></label>
+    </div>
+    <div class="cmp" id="cmp"></div>
+    <div class="delta down" id="cmpConclusao"></div>
+    <p class="hint">Valores mensais estimados com a CBS de 2027 informada acima. No Simples, ICMS/ISS e INSS patronal já estão no DAS (no Anexo IV o INSS patronal é pago à parte; aqui usamos 20% + RAT 2%). No Presumido: IRPJ 15% + adicional de 10% sobre a base acima de R$ 20 mil/mês, CSLL 9%, presunção de 32% (serviços) ou 8%/12% (comércio e indústria), com o acréscimo de 10% na presunção sobre a receita acima de R$ 5 milhões/ano (LC 224/2025). Não considera fator R, sublimite estadual do Simples nem ICMS-ST.</p>
+  </section>
 
   <section class="panel" aria-label="Por dentro e por fora">
     <h2>Por dentro × por fora</h2>
@@ -344,8 +396,97 @@ function calcFD(t,pcAtual){
   m+=row(`Fator multiplicador do preço`,(1+t).toLocaleString('pt-BR',{minimumFractionDigits:4,maximumFractionDigits:4}));
   $('fdMemo').innerHTML=m;
 }
+// ===== COMPARATIVO: SIMPLES PURO × HÍBRIDO × PRESUMIDO =====
+function faixaSN(anexo, rb){
+  const a=SN[anexo]; let f=SN_LIM.findIndex(l=>rb<=l); if(f<0) f=5;
+  const ef=rb>0?Math.max(0,((rb*a.n[f]/100)-a.d[f])/rb):a.n[0]/100;
+  return { ef, pcShare:a.pc[f]/100, faixa:f+1 };
+}
+function calcComparativo(){
+  const r=num('cpReceita'), rb=num('cpRbt12')||r*12, ativ=$('cpAtiv').value, anexo=$('cpAnexo').value;
+  const folha=num('cpFolha'), inss=num('cpInss')/100, compras=num('cpCompras'), red=num('cpRed')/100;
+  const cbs=Math.max(0,num('cbs')/100-($('redutor').checked?0.001:0)), ibs=num('ibs')/100;
+  const aliqForn=cbs+ibs, aliqVenda=(cbs+ibs)*(1-red);
+  const cred=compras*aliqForn;
+  const foraSN=rb>4800000;
+  // Simples puro
+  const sn=faixaSN(anexo, rb);
+  const das=r*sn.ef, cppIV=anexo==='IV'?folha*0.22:0;
+  const puro={ total:das+cppIV, credCli:das*sn.pcShare, linhas:[[`DAS ${pc(sn.ef)} (${sn.faixa}ª faixa, Anexo ${anexo})`,das]].concat(cppIV?[['INSS patronal (Anexo IV)',cppIV]]:[]) };
+  // Simples híbrido
+  const dasSemPC=das*(1-sn.pcShare), cbsH=Math.max(0,r*aliqVenda-cred);
+  const hib={ total:dasSemPC+cbsH+cppIV, credCli:r*aliqVenda, linhas:[['DAS sem a parcela PIS/Cofins',dasSemPC],[`CBS + IBS ${pc(aliqVenda)} − créditos`,cbsH]].concat(cppIV?[['INSS patronal (Anexo IV)',cppIV]]:[]) };
+  // Lucro Presumido
+  const local=r*num('cpLocal')/100;
+  const presIR=ativ==='servico'?0.32:0.08, presCS=ativ==='servico'?0.32:0.12;
+  const frac=rb>5000000?(rb-5000000)/rb:0;           // parte da receita acima de R$ 5 mi/ano
+  const ajuste=1+0.1*frac;                            // acréscimo de 10% na presunção (LC 224/2025)
+  const baseIR=r*presIR*ajuste, baseCS=r*presCS*ajuste;
+  const irpj=baseIR*0.15+Math.max(0,baseIR-20000)*0.10, csll=baseCS*0.09;
+  const cbsP=Math.max(0,(r-local)*aliqVenda-cred), inssP=folha*inss;
+  const pres={ total:cbsP+local+irpj+csll+inssP, credCli:(r-local)*aliqVenda, linhas:[[`CBS + IBS ${pc(aliqVenda)} − créditos`,cbsP],[ativ==='servico'?'ISS':'ICMS (efetivo)',local],[`IRPJ (presunção ${pc(presIR*ajuste)})`,irpj],[`CSLL (presunção ${pc(presCS*ajuste)})`,csll],['INSS patronal sobre a folha',inssP]] };
+  const ops=[['Simples puro','IBS/CBS dentro do DAS',puro,foraSN],['Simples híbrido','IBS/CBS por fora',hib,foraSN],['Lucro Presumido','',pres,false]];
+  const validos=ops.filter(o=>!o[3]);
+  const melhor=validos.reduce((m,o)=>o[2].total<m[2].total?o:m,validos[0]);
+  $('cmp').innerHTML=ops.map(([nome,sub,o,off])=>`<div class="card ${off?'off':o===melhor[2]?'best':''}">
+    <span class="selo">${off?'Acima do limite do Simples':o===melhor[2]?'Menor custo':''}</span>
+    <small>${nome}${sub?' · '+sub:''}</small>
+    <span class="v">${brl(o.total)}</span><span class="p">${r?pc(o.total/r)+' da receita':''}</span>
+    <table>${o.linhas.map(([a,b])=>row(a,brl(b))).join('')}${row('Crédito que o cliente PJ aproveita',brl(o.credCli))}</table></div>`).join('');
+  const outros=validos.filter(o=>o!==melhor).map(o=>`${o[0]} custa ${brl(o[2].total-melhor[2].total)} a mais por mês`).join(' · ');
+  $('cmpConclusao').innerHTML=`<span><b>${melhor[0]}</b> é o de menor custo neste cenário.${outros?' '+outros+'.':''} Se o cliente vende muito para empresas do regime regular, pese também o crédito que cada opção gera para quem compra.</span>`;
+}
+['cpReceita','cpRbt12','cpAtiv','cpAnexo','cpLocal','cpFolha','cpCompras','cpInss','cpRed','cbs','ibs','redutor'].forEach(id=>$(id).addEventListener('input',calcComparativo));
+$('cpAtiv').addEventListener('change',()=>{ const a=$('cpAtiv').value; $('cpAnexo').value=a==='comercio'?'I':a==='industria'?'II':'III'; $('cpLocal').value=a==='servico'?5:3; calcComparativo(); });
+
+// ===== BUSCA POR CNPJ (numérico ou alfanumérico) =====
+const cnpjNorm=v=>String(v||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+function cnpjValido(c){
+  c=cnpjNorm(c); if(!/^[0-9A-Z]{12}\d{2}$/.test(c)||/^(.)\1{13}$/.test(c)) return false;
+  const dv=(b,p)=>{const t=b.split('').reduce((s,ch,i)=>s+(ch.charCodeAt(0)-48)*p[i],0)%11;return t<2?0:11-t};
+  const d1=dv(c.slice(0,12),[5,4,3,2,9,8,7,6,5,4,3,2]), d2=dv(c.slice(0,12)+d1,[6,5,4,3,2,9,8,7,6,5,4,3,2]);
+  return c.endsWith(''+d1+d2);
+}
+$('cnpjBusca').addEventListener('input',e=>{
+  const v=cnpjNorm(e.target.value).slice(0,14), p=[v.slice(0,2),v.slice(2,5),v.slice(5,8),v.slice(8,12),v.slice(12,14)];
+  e.target.value=p[0]+(p[1]?'.'+p[1]:'')+(p[2]?'.'+p[2]:'')+(p[3]?'/'+p[3]:'')+(p[4]?'-'+p[4]:'');
+});
+$('cnpjBusca').addEventListener('keydown',e=>{ if(e.key==='Enter') buscarCnpj(); });
+$('cnpjBtn').onclick=buscarCnpj;
+function atividadePorCnae(cnae){
+  const div=parseInt(String(cnae||'').slice(0,2),10);
+  if(div>=45&&div<=47) return 'comercio';
+  if(div>=5&&div<=33) return 'industria';
+  return 'servico';
+}
+async function buscarCnpj(){
+  const c=cnpjNorm($('cnpjBusca').value), out=$('cnpjRes'), esc=t=>String(t??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+  if(c.length!==14){ out.innerHTML='<span class="err">Digite os 14 caracteres do CNPJ.</span>'; return; }
+  if(!cnpjValido(c)){ out.innerHTML='<span class="err">Esse CNPJ não existe: os dígitos finais não conferem.</span>'; return; }
+  out.innerHTML='<span>Consultando a Receita...</span>';
+  let d;
+  try{
+    const r=await fetch('/api/cnpj/'+c,{credentials:'same-origin'});
+    if(r.status===401){ out.innerHTML='<span class="err">Entre no ContaFácil para buscar pelo CNPJ.</span>'; return; }
+    d=await r.json();
+    if(!r.ok||d.erro){ out.innerHTML=`<span class="err">${esc(d.erro||'Não foi possível consultar.')}</span>`; return; }
+  }catch(e){ out.innerHTML='<span class="err">Falha de conexão. Tente de novo.</span>'; return; }
+  const ativ=atividadePorCnae(d.cnae_fiscal), mei=d.opcao_pelo_mei===true, simples=d.opcao_pelo_simples===true;
+  // preenche a calculadora e o comparativo
+  $('cpAtiv').value=ativ; $('cpAnexo').value=ativ==='comercio'?'I':ativ==='industria'?'II':'III'; $('cpLocal').value=ativ==='servico'?5:3;
+  $('local').value=ativ==='servico'?'iss':'icms'; $('anexo').value=$('cpAnexo').value; aplicarAnexo();
+  setRegime(simples||mei?'simples':'presumido');
+  calcComparativo();
+  const nomeAtiv={servico:'Serviços',comercio:'Comércio',industria:'Indústria'}[ativ];
+  out.innerHTML=`<span><b>${esc(d.razao_social)}</b>${d.nome_fantasia?' · '+esc(d.nome_fantasia):''}</span>
+    <span>${esc(d.descricao_situacao_cadastral||'')} · ${esc(d.municipio||'')}/${esc(d.uf||'')} · ${mei?'<b>MEI</b>':simples?'<b>Optante pelo Simples</b>':'<b>Fora do Simples</b> (Presumido ou Real)'}</span>
+    <span>CNAE ${esc(d.cnae_fiscal||'—')} · ${esc(d.cnae_fiscal_descricao||'')} → tratado como <b>${nomeAtiv}</b>, Anexo ${$('cpAnexo').value}. Confira o anexo (III, IV ou V e fator R) e informe a receita e a folha.</span>
+    ${mei?'<span class="err">MEI paga valor fixo e não entra nesta conta. Use a calculadora para ver o cenário se ele passar ao Simples.</span>':''}`;
+}
+
 aplicarAnexo();
 setRegime('presumido');
+calcComparativo();
 </script>
 
 </body>

@@ -1794,10 +1794,10 @@ let mfRodando = false;
 let mfResumo = '';
 
 function mfEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
-const mfTemCnpj = c => String(c || '').replace(/\D/g, '').length === 14;
+const mfTemCnpj = c => cnpjNorm(c).length === 14;
 function mfFmtCnpj(c) {
-  const d = String(c || '').replace(/\D/g, '');
-  return d.length === 14 ? d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : (c || '—');
+  const d = cnpjNorm(c);
+  return d.length === 14 ? d.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5') : (c || '—');
 }
 function mfQuando(ts) {
   if (!ts) return '—';
@@ -1868,7 +1868,7 @@ function renderMonitor() {
     if (mfFiltro === 'nunca' && !(mfTemCnpj(c.cnpj) && !c.consultado_em)) return false;
     if (mfFiltro === 'erro' && !c.erro) return false;
     if (mfFiltro === 'semcnpj' && mfTemCnpj(c.cnpj)) return false;
-    return !busca || String(c.nome || '').toLowerCase().includes(busca) || String(c.cnpj || '').replace(/\D/g, '').includes(busca);
+    return !busca || String(c.nome || '').toLowerCase().includes(busca) || cnpjNorm(c.cnpj).includes(cnpjNorm(busca) || '\u0000');
   });
   const tb = document.getElementById('mf-tbody');
   if (!cls.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente cadastrado.</td></tr>`; return; }
@@ -2332,18 +2332,21 @@ function selecionarRegime(regime) {
   document.getElementById('mc-regime').value = regime;
 }
 
+// CNPJ numérico ou alfanumérico (letras A–Z nas 12 primeiras posições, a partir de jul/2026)
+function cnpjNorm(v) { return String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); }
 function formatarCNPJ(input) {
-  let v = input.value.replace(/[^0-9]/g,'');
-  if(v.length>14) v=v.substring(0,14);
-  v = v.replace(/^(\d{2})(\d)/,'$1.$2');
-  v = v.replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3');
-  v = v.replace(/\.(\d{3})(\d)/,'.$1/$2');
-  v = v.replace(/(\d{4})(\d)/,'$1-$2');
-  input.value = v;
+  const v = cnpjNorm(input.value).slice(0, 14);
+  const partes = [v.slice(0,2), v.slice(2,5), v.slice(5,8), v.slice(8,12), v.slice(12,14)];
+  let out = partes[0];
+  if (partes[1]) out += '.' + partes[1];
+  if (partes[2]) out += '.' + partes[2];
+  if (partes[3]) out += '/' + partes[3];
+  if (partes[4]) out += '-' + partes[4];
+  input.value = out;
 }
 
 async function buscarCNPJ() {
-  const cnpj = document.getElementById('mc-cnpj').value.replace(/[^0-9]/g,'');
+  const cnpj = cnpjNorm(document.getElementById('mc-cnpj').value);
   const status = document.getElementById('cnpj-status');
   if (cnpj.length !== 14) { status.innerHTML='<div style="color:var(--warn);font-size:12px">⚠️ Digite um CNPJ completo</div>'; return; }
   status.innerHTML = '<div style="color:var(--text3);font-size:12px">⏳ Consultando Receita Federal...</div>';
@@ -3096,7 +3099,7 @@ function renderOpcoes(semRecarregarTopo) {
     if (l.prazo_pendencia) { const d = diasP(l.prazo_pendencia); prazo = `<span class="sb ${d<=5?'sat':'spe'}">${fmtD(l.prazo_pendencia).slice(0,5)} · ${d<0?'vencido':d===0?'hoje':d+'d'}</span>`; }
     const dec = l.ibs_cbs === 'Regular' ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}">${escH(OPC_DEC_NOME[l.decisao]||l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
     return `<tr class="${l.simples_status==='nao_iniciada'?'opc-linha-urg':''}" style="cursor:pointer" onclick="abrirOpcEdicao(${l.id})">
-      <td><div style="font-weight:600;color:var(--text)">${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+((l.cnpj||'').replace(/\D/g,'').length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
+      <td><div style="font-weight:600;color:var(--text)">${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+(cnpjNorm(l.cnpj).length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
       <td><span class="sb ${OPC_COR[l.simples_status]||'spe'}"><span class="dot"></span>${opcDados.status[l.simples_status]||l.simples_status}</span></td>
       <td style="max-width:220px">${escH(l.pendencia)||'<span style="color:var(--text3)">—</span>'}${l.pendencia_orgao?'<div style="font-size:11px;color:var(--text3)">'+escH(l.pendencia_orgao)+'</div>':''}</td>
       <td>${prazo}</td>
@@ -3124,9 +3127,9 @@ function abrirOpcNovo() {
 }
 
 async function buscarCnpjOpcao() {
-  const cnpj = document.getElementById('opn-cnpj').value.replace(/\D/g,'');
+  const cnpj = cnpjNorm(document.getElementById('opn-cnpj').value);
   const st = document.getElementById('opn-cnpj-status');
-  if (cnpj.length !== 14) { st.innerHTML = '<span style="color:var(--warn)">Digite os 14 números do CNPJ.</span>'; return; }
+  if (cnpj.length !== 14) { st.innerHTML = '<span style="color:var(--warn)">Digite os 14 caracteres do CNPJ.</span>'; return; }
   st.textContent = 'Consultando a Receita...';
   try {
     const d = await api('/api/cnpj/' + cnpj);
@@ -3181,7 +3184,7 @@ async function abrirOpcEdicao(id) {
   if (!l) return;
   document.getElementById('ope-id').value = id;
   document.getElementById('ope-titulo').textContent = '✏️ ' + l.cliente_nome;
-  const semCnpj = (l.cnpj||'').replace(/\D/g,'').length !== 14;
+  const semCnpj = cnpjNorm(l.cnpj).length !== 14;
   document.getElementById('ope-aviso-pre').innerHTML = l.pre_cadastro == 1
     ? `<div style="background:rgba(217,119,6,.1);border-left:3px solid var(--warn);border-radius:6px;padding:8px 12px;font-size:12px;color:var(--text2);margin-bottom:14px">Cliente em pré-cadastro${semCnpj?' — falta CNPJ e dados cadastrais':''}. <a href="#" style="color:var(--warn);font-weight:700" onclick="event.preventDefault();fecharOpcModais();completarPreCadastro(${l.cliente_id})">Completar cadastro →</a></div>`
     : '<div style="margin-bottom:10px"></div>';
@@ -3647,7 +3650,7 @@ async function lerCsvClientes(input) {
     o.regime = normalizarRegime(o.regime);
     o.honorario = numeroBR(o.honorario);
     o.folha = /^(s|sim|x|1|true|yes)$/i.test(semAcento(o.folha));
-    const dig = String(o.cnpj || '').replace(/\D/g, '');
+    const dig = cnpjNorm(o.cnpj);
     let erro = '';
     if (!o.nome) erro = 'Sem nome';
     else if (!o.regime) erro = 'Regime não reconhecido';

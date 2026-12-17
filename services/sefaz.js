@@ -94,7 +94,7 @@ function montarXmlConsulta(cnpj, ultNsu, uf) {
   return `<distDFeInt versao="1.01" xmlns="http://www.portalfiscal.inf.br/nfe">` +
     `<tpAmb>${AMBIENTE}</tpAmb>` +
     `<cUFAutor>${cUFAutor}</cUFAutor>` +
-    `<CNPJ>${String(cnpj).replace(/\D/g, '')}</CNPJ>` +
+    `<CNPJ>${String(cnpj).toUpperCase().replace(/[^0-9A-Z]/g, '')}</CNPJ>` +
     `<distNSU><ultNSU>${nsuFormatado}</ultNSU></distNSU>` +
     `</distDFeInt>`;
 }

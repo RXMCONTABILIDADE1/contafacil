@@ -5,10 +5,15 @@ const CACHE = new Map();           // cnpj -> { quando, dados }
 const CACHE_MS = 12 * 60 * 60 * 1000;
 const TIMEOUT_MS = 8000;
 
+// CNPJ numérico ou alfanumérico (Receita, a partir de jul/2026): 12 letras/números + 2 dígitos verificadores.
+// Cada caractere vale o código ASCII − 48 (0–9 = 0–9, A = 17, B = 18...), com os mesmos pesos do módulo 11.
+const normCnpj = v => String(v || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const fmtCnpj = c => { const n = normCnpj(c); return n.length === 14 ? n.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5') : String(c || ''); };
 function cnpjValido(c) {
-  if (!/^\d{14}$/.test(c) || /^(\d)\1{13}$/.test(c)) return false;
+  c = normCnpj(c);
+  if (!/^[0-9A-Z]{12}\d{2}$/.test(c) || /^(.)\1{13}$/.test(c)) return false;
   const calc = (base, pesos) => {
-    const s = base.split('').reduce((t, d, i) => t + Number(d) * pesos[i], 0);
+    const s = base.split('').reduce((t, d, i) => t + (d.charCodeAt(0) - 48) * pesos[i], 0);
     const r = s % 11;
     return r < 2 ? 0 : 11 - r;
   };
@@ -78,8 +83,8 @@ const FONTES = [
 ];
 
 async function consultarCnpj(cnpjBruto) {
-  const c = String(cnpjBruto || '').replace(/\D/g, '');
-  if (c.length !== 14) return { erro: 'Digite os 14 números do CNPJ.', status: 400 };
+  const c = normCnpj(cnpjBruto);
+  if (c.length !== 14) return { erro: 'Digite os 14 caracteres do CNPJ.', status: 400 };
   if (!cnpjValido(c)) return { erro: 'Esse CNPJ não existe: os dígitos finais não conferem. Confira se foi digitado certo.', status: 400 };
 
   const cache = CACHE.get(c);
@@ -100,8 +105,9 @@ async function consultarCnpj(cnpjBruto) {
       falhas.push(`${f.nome}: ${e.name === 'AbortError' ? 'demorou demais' : e.message}`);
     }
   }
+  if (/[A-Z]/.test(c)) return { erro: 'CNPJ alfanumérico válido, mas as bases públicas ainda não devolveram os dados dele. Preencha à mão ou tente mais tarde.', status: 404 };
   if (naoEncontrados >= 2) return { erro: 'CNPJ não encontrado na base da Receita. Se a empresa foi aberta há poucos dias, pode ainda não aparecer.', status: 404 };
   return { erro: 'As consultas de CNPJ estão fora do ar agora. Tente de novo em instantes.', status: 503, falhas };
 }
 
-module.exports = { consultarCnpj, cnpjValido };
+module.exports = { consultarCnpj, cnpjValido, normCnpj, fmtCnpj };
