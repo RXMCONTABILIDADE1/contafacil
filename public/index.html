@@ -207,6 +207,34 @@ select.fi option{background:var(--card)}
   .fr{grid-template-columns:1fr}
   .modal{padding:18px;max-height:92vh}
 }
+/* PURO OU HÍBRIDO (Opções) */
+.ph-card{padding:18px 20px}
+.ph-topo{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ph-titulo{font-size:16px;font-weight:700;color:var(--text)}
+.ph-sub{font-size:12px;color:var(--text3);margin-top:2px}
+.ph-nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.ph-num{border:1px solid var(--border);border-radius:var(--radius2);padding:12px 14px;cursor:pointer;background:var(--card)}
+.ph-num:hover{border-color:var(--gold)}
+.ph-num.sel{outline:2px solid var(--gold)}
+.ph-num b{display:block;font-size:26px;font-weight:800;letter-spacing:-1px;color:var(--text)}
+.ph-num span{font-size:12px;color:var(--text2)}
+.ph-num.falta b{color:var(--danger)}
+.ph-num.puro b{color:var(--ok)}
+.ph-num.hib b{color:var(--info)}
+.ph-barra{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--bg2);margin-bottom:6px}
+.ph-barra i{display:block;height:100%}
+.ph-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--text3);margin-bottom:14px}
+.ph-leg em{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.ph-lista{border-top:1px solid var(--border)}
+.ph-item{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.ph-item .nm{flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ph-item .nm small{display:block;font-weight:400;font-size:11px;color:var(--text3)}
+.ph-btn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:6px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer}
+.ph-btn.p:hover{border-color:var(--ok);color:var(--ok)}
+.ph-btn.h:hover{border-color:var(--info);color:var(--info)}
+.ph-ok{padding:12px 0;font-size:13px;color:var(--ok)}
+.dash-ph{display:flex;align-items:center;gap:10px;padding:10px 14px;margin:10px 14px 4px;border-radius:8px;background:var(--c-bad-bg);color:var(--c-bad-fg);font-size:13px;cursor:pointer}
+.dash-ph b{font-size:20px}
 /* RETIFICAÇÕES */
 .sb.sret{background:var(--c-ret-bg);color:var(--c-ret-fg)}
 [data-theme="dark"] .sb.sret{background:rgba(139,92,246,.22);color:#c4b5fd}
@@ -315,6 +343,10 @@ select.fi option{background:var(--card)}
     </div>
 
     <div class="content">
+      <div id="aviso-senha-padrao" style="display:none;background:var(--c-bad-bg);color:var(--c-bad-fg);border-radius:8px;padding:12px 16px;margin-bottom:16px;font-size:13px">
+        ⚠️ <strong>Você ainda usa a senha padrão.</strong> Qualquer pessoa que conheça essa senha consegue entrar no sistema.
+        <a href="#" style="color:inherit;font-weight:700" onclick="event.preventDefault();showPage('config');setTimeout(()=>document.getElementById('cfg-login-atual').focus(),100)">Trocar agora →</a>
+      </div>
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard">
         <div class="metrics" id="metrics"></div>
@@ -341,6 +373,7 @@ select.fi option{background:var(--card)}
         <div class="dash-grid">
           <div class="card" id="dash-opcoes" style="display:none">
             <div class="card-header"><span class="card-title">🗳 Opções <span class="opc-ano-lbl"></span> — avisos</span><button class="btn btn-sec btn-sm" onclick="showPage('opcoes')">Abrir →</button></div>
+            <div id="dash-opc-ph"></div>
             <ul class="opc-avisos" id="dash-opc-avisos"></ul>
           </div>
           <div class="card">
@@ -687,6 +720,20 @@ select.fi option{background:var(--card)}
       <!-- CONFIG -->
       <!-- OPÇÕES ANUAIS -->
       <div class="page" id="page-opcoes">
+        <div class="card ph-card" id="ph-card">
+          <div class="ph-topo">
+            <div>
+              <div class="ph-titulo">Puro ou híbrido? <span class="opc-ano-lbl"></span></div>
+              <div class="ph-sub"><b>Puro</b> = IBS/CBS dentro do DAS · <b>Híbrido</b> = IBS/CBS por fora (Regular)</div>
+            </div>
+          </div>
+          <div class="ph-nums" id="ph-nums"></div>
+          <div class="ph-barra" id="ph-barra"></div>
+          <div class="ph-leg"><span><em style="background:var(--ok)"></em>Puro</span><span><em style="background:var(--info)"></em>Híbrido</span><span><em style="background:var(--danger)"></em>Falta decidir</span></div>
+          <div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:4px">Quem falta decidir</div>
+          <div class="ph-lista" id="ph-lista"></div>
+        </div>
+        <div style="font-size:13px;font-weight:700;color:var(--text2);margin:6px 2px 10px">Opção pelo Simples Nacional</div>
         <div class="metrics" id="opc-metrics"></div>
         <div class="opc-bar" id="opc-bar"></div>
         <div class="card" id="opc-avisos-card">
@@ -698,7 +745,7 @@ select.fi option{background:var(--card)}
             <div class="filters" id="opc-filtros"></div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
               <input class="fi" type="text" id="opc-busca" placeholder="🔍 Buscar cliente..." oninput="renderOpcoes()" style="width:180px;padding:7px 12px">
-              <select class="fi" id="opc-fibs" onchange="renderOpcoes()" style="width:150px;padding:7px 10px"><option value="">IBS/CBS: todos</option><option>Regular</option><option>Dentro do Simples</option><option>A definir</option></select>
+              <select class="fi" id="opc-fibs" onchange="renderPuroHibrido();renderOpcoes()" style="width:150px;padding:7px 10px"><option value="">Puro/híbrido: todos</option><option value="Dentro do Simples">Puro</option><option value="Regular">Híbrido</option><option value="A definir">Falta decidir</option></select>
               <button class="btn btn-sec btn-sm" onclick="importarSimplesOpcoes()" title="Inclui todos os clientes do Simples que ainda não estão na lista">⤵ Trazer clientes do Simples</button>
               <button class="btn btn-sec btn-sm" onclick="abrirOpcLote()">+ Vários de uma vez</button>
               <button class="btn btn-sec btn-sm" onclick="imprimirOpcoes()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
@@ -707,7 +754,7 @@ select.fi option{background:var(--card)}
           </div>
           <div style="overflow-x:auto">
           <table class="tbl">
-            <thead><tr><th>Cliente</th><th>Opção Simples</th><th>Pendência</th><th>Prazo regularizar</th><th>IBS/CBS</th><th>Decisão 20/11</th><th></th></tr></thead>
+            <thead><tr><th>Cliente</th><th>Opção Simples</th><th>Pendência</th><th>Prazo regularizar</th><th>Puro ou híbrido</th><th>Confirmação 20/11</th><th></th></tr></thead>
             <tbody id="opc-tbody"></tbody>
           </table>
           </div>
@@ -794,6 +841,16 @@ select.fi option{background:var(--card)}
             <div class="fg"><label class="fl">Repita a nova senha</label><input class="fi" type="password" id="cfg-fin-nova2" autocomplete="new-password"></div>
           </div>
           <button class="btn btn-primary" onclick="trocarSenhaFinanceiro()">🔒 Salvar nova senha</button>
+        </div>
+        <div class="card" style="max-width:540px;padding:24px">
+          <div class="card-title" style="margin-bottom:6px;font-size:16px">🔑 Senha de login</div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:16px">A senha que você usa para entrar no ContaFácil. Use pelo menos 8 caracteres.</div>
+          <div class="fg"><label class="fl">Senha atual</label><input class="fi" type="password" id="cfg-login-atual" autocomplete="current-password"></div>
+          <div class="fr">
+            <div class="fg"><label class="fl">Nova senha</label><input class="fi" type="password" id="cfg-login-nova" autocomplete="new-password"></div>
+            <div class="fg"><label class="fl">Repita a nova senha</label><input class="fi" type="password" id="cfg-login-nova2" autocomplete="new-password"></div>
+          </div>
+          <button class="btn btn-primary" onclick="trocarSenhaLogin()">🔑 Salvar nova senha de login</button>
         </div>
       </div>
     </div>
@@ -991,7 +1048,7 @@ select.fi option{background:var(--card)}
     </div>
     <div class="fr">
       <div class="fg"><label class="fl">Opção pelo Simples</label><select class="fi" id="opn-status"></select></div>
-      <div class="fg"><label class="fl">IBS/CBS</label><select class="fi" id="opn-ibs"><option>A definir</option><option>Regular</option><option>Dentro do Simples</option></select></div>
+      <div class="fg"><label class="fl">Puro ou híbrido</label><select class="fi" id="opn-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro (dentro do DAS)</option><option value="Regular">Híbrido (por fora / Regular)</option></select></div>
     </div>
     <input type="hidden" id="opn-uf"><input type="hidden" id="opn-email">
     <div class="mf"><button class="btn btn-sec" onclick="fecharOpcModais()">Cancelar</button><button class="btn btn-gold" onclick="salvarOpcNovo()">✓ Adicionar</button></div>
@@ -1009,7 +1066,7 @@ select.fi option{background:var(--card)}
     <div class="fg"><label class="fl">Nomes</label><textarea class="fi" id="opl-nomes" rows="9" placeholder="RXM&#10;Gilberto&#10;Kauex&#10;..."></textarea></div>
     <div class="fr">
       <div class="fg"><label class="fl">Situação para todos</label><select class="fi" id="opl-status"></select></div>
-      <div class="fg"><label class="fl">IBS/CBS para todos</label><select class="fi" id="opl-ibs"><option>A definir</option><option>Regular</option><option>Dentro do Simples</option></select></div>
+      <div class="fg"><label class="fl">Puro ou híbrido (para todos)</label><select class="fi" id="opl-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro (dentro do DAS)</option><option value="Regular">Híbrido (por fora / Regular)</option></select></div>
     </div>
     <div class="mf"><button class="btn btn-sec" onclick="fecharOpcModais()">Cancelar</button><button class="btn btn-gold" onclick="salvarOpcLote()">✓ Adicionar todos</button></div>
   </div>
@@ -1034,8 +1091,8 @@ select.fi option{background:var(--card)}
     </div>
     <div class="fg"><label class="fl">Pendência</label><textarea class="fi" id="ope-pend" rows="2" placeholder="O que falta regularizar"></textarea></div>
     <div class="fr">
-      <div class="fg"><label class="fl">IBS/CBS</label><select class="fi" id="ope-ibs"><option>A definir</option><option>Regular</option><option>Dentro do Simples</option></select></div>
-      <div class="fg"><label class="fl">Decisão até 20/11</label><select class="fi" id="ope-dec"><option>A decidir</option><option>Manter no Regular</option><option>Cancelar opção</option></select></div>
+      <div class="fg"><label class="fl">Puro ou híbrido</label><select class="fi" id="ope-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro (dentro do DAS)</option><option value="Regular">Híbrido (por fora / Regular)</option></select></div>
+      <div class="fg"><label class="fl">Confirmação do híbrido (até 20/11)</label><select class="fi" id="ope-dec"><option value="A decidir">A confirmar</option><option value="Manter no Regular">Manter no híbrido</option><option value="Cancelar opção">Cancelar (voltar ao puro)</option></select></div>
     </div>
     <div class="fr">
       <div class="fg"><label class="fl">Incluído em (base dos 26 dias)</label><input class="fi" type="date" id="ope-inc"></div>
@@ -2788,13 +2845,14 @@ function imprimirOpcoes() {
   const fibs = document.getElementById('opc-fibs').value;
   const l = opcDados.linhas.filter(x => (!opcFiltro || x.simples_status === opcFiltro) && (!fibs || x.ibs_cbs === fibs) && (x.cliente_nome.toLowerCase().includes(busca) || (x.cnpj || '').includes(busca)));
   const st = k => opcDados.status[k] || k;
-  const filtros = [opcFiltro ? st(opcFiltro) : '', fibs ? 'IBS/CBS ' + fibs : '', busca ? `busca "${busca}"` : ''].filter(Boolean).join(' · ');
+  const filtros = [opcFiltro ? st(opcFiltro) : '', fibs ? (OPC_IBS_NOME[fibs] || fibs) : '', busca ? `busca "${busca}"` : ''].filter(Boolean).join(' · ');
   imprimirRelatorio({
     titulo: `Opções ${OPC_ANO} · Simples Nacional e IBS/CBS`,
     subtitulo: (filtros || 'Todos os clientes da campanha') + ` · opção até ${fmtD(opcDados.datas.prazoOpcao)} · decisão até ${fmtD(opcDados.datas.decisao)}`,
-    colunas: [{ t: 'Cliente' }, { t: 'CNPJ', w: '125px', num: true }, { t: 'Opção Simples', w: '130px' }, { t: 'Pendência' }, { t: 'Prazo', w: '72px', num: true }, { t: 'IBS/CBS', w: '95px' }, { t: 'Decisão 20/11', w: '105px' }, { t: 'Protocolo', w: '95px' }],
-    linhas: l.map(x => [x.cliente_nome + (x.pre_cadastro == 1 ? ' (pré-cadastro)' : ''), x.cnpj, st(x.simples_status), [x.pendencia, x.pendencia_orgao].filter(Boolean).join(' · '), x.prazo_pendencia ? fmtD(x.prazo_pendencia) : '—', x.ibs_cbs, x.ibs_cbs === 'Regular' ? x.decisao : '—', x.protocolo]),
-    resumo: Object.keys(opcDados.status).map(k => [st(k), l.filter(x => x.simples_status === k).length]).filter(r => r[1] > 0)
+    colunas: [{ t: 'Cliente' }, { t: 'CNPJ', w: '125px', num: true }, { t: 'Opção Simples', w: '130px' }, { t: 'Pendência' }, { t: 'Prazo', w: '72px', num: true }, { t: 'Puro/híbrido', w: '95px' }, { t: 'Confirmação 20/11', w: '105px' }, { t: 'Protocolo', w: '95px' }],
+    linhas: l.map(x => [x.cliente_nome + (x.pre_cadastro == 1 ? ' (pré-cadastro)' : ''), x.cnpj, st(x.simples_status), [x.pendencia, x.pendencia_orgao].filter(Boolean).join(' · '), x.prazo_pendencia ? fmtD(x.prazo_pendencia) : '—', OPC_IBS_NOME[x.ibs_cbs] || x.ibs_cbs, x.ibs_cbs === 'Regular' ? (OPC_DEC_NOME[x.decisao] || x.decisao) : '—', x.protocolo]),
+    resumo: [['Puro', l.filter(x => x.ibs_cbs === 'Dentro do Simples').length], ['Híbrido', l.filter(x => x.ibs_cbs === 'Regular').length], ['Falta decidir puro/híbrido', l.filter(x => x.ibs_cbs !== 'Dentro do Simples' && x.ibs_cbs !== 'Regular').length]]
+      .concat(Object.keys(opcDados.status).map(k => [st(k), l.filter(x => x.simples_status === k).length])).filter(r => r[1] > 0)
   });
 }
 
@@ -2878,7 +2936,9 @@ const OPC_ANO = hoje.getMonth() >= 8 ? hoje.getFullYear() + 1 : hoje.getFullYear
 let opcDados = { linhas: [], alertas: [], status: {}, datas: {} };
 let opcFiltro = '';
 const OPC_COR = { nao_iniciada:'sat', solicitada:'sne', pendencia:'spe', pendencia_cliente:'san', deferida:'sok', indeferida:'sat' };
-const OPC_IBS_COR = { 'Regular':'sok', 'Dentro do Simples':'san', 'A definir':'sat' };
+const OPC_IBS_COR = { 'Regular':'san', 'Dentro do Simples':'sok', 'A definir':'sat' };
+const OPC_IBS_NOME = { 'Regular':'Híbrido', 'Dentro do Simples':'Puro', 'A definir':'Falta decidir' };
+const OPC_DEC_NOME = { 'A decidir':'A confirmar', 'Manter no Regular':'Mantém híbrido', 'Cancelar opção':'Volta ao puro' };
 const OPC_ORDEM = ['deferida','pendencia','pendencia_cliente','solicitada','nao_iniciada','indeferida'];
 const OPC_STATUS_PADRAO = { nao_iniciada:'Não iniciada', solicitada:'Aguardando análise', pendencia:'Pendência aberta', pendencia_cliente:'Pendência enviada ao cliente', deferida:'Deferida', indeferida:'Indeferida' };
 document.getElementById('nav-opcoes-lbl').textContent = 'Opções ' + OPC_ANO;
@@ -2902,7 +2962,11 @@ async function carregarAvisosOpcoes() {
   opcDados = r;
   const box = document.getElementById('dash-opcoes');
   const relevantes = r.alertas.filter(a => a.nivel !== 'info' || a.dias <= 30);
-  box.style.display = r.linhas.length && relevantes.length ? 'block' : 'none';
+  const ph = contarPuroHibrido(r.linhas);
+  box.style.display = r.linhas.length && (relevantes.length || ph.falta) ? 'block' : 'none';
+  document.getElementById('dash-opc-ph').innerHTML = ph.falta
+    ? `<div class="dash-ph" onclick="showPage('opcoes')"><b>${ph.falta}</b><span>de ${ph.total} cliente(s) ainda <strong>sem decidir entre puro e híbrido</strong> · ${ph.puro} puro · ${ph.hibrido} híbrido</span></div>`
+    : '';
   document.getElementById('dash-opc-avisos').innerHTML = opcAvisosHtml(relevantes);
   const urg = r.alertas.filter(a => a.nivel === 'critico').length;
   const b = document.getElementById('badge-opcoes');
@@ -2927,8 +2991,57 @@ async function loadOpcoes() {
   document.getElementById('opc-bar').innerHTML = r.linhas.length ? OPC_ORDEM.map(k => `<i style="width:${(cont[k]||0)/r.linhas.length*100}%;background:${cores[k]}"></i>`).join('') : '';
   document.getElementById('opc-filtros').innerHTML = `<button class="fb ${!opcFiltro?'active':''}" onclick="opcFiltro='';renderOpcoes()">Todos (${r.linhas.length})</button>` +
     OPC_ORDEM.filter(k => cont[k]).map(k => `<button class="fb ${opcFiltro===k?'active':''}" onclick="opcFiltro='${k}';renderOpcoes()">${r.status[k]} (${cont[k]})</button>`).join('');
+  renderPuroHibrido();
   renderOpcoes(true);
   carregarAvisosOpcoes();
+}
+
+// ---- PAINEL "PURO OU HÍBRIDO?" ----
+function contarPuroHibrido(linhas) {
+  const c = { total: linhas.length, puro: 0, hibrido: 0, falta: 0 };
+  linhas.forEach(l => { if (l.ibs_cbs === 'Dentro do Simples') c.puro++; else if (l.ibs_cbs === 'Regular') c.hibrido++; else c.falta++; });
+  return c;
+}
+function filtrarPuroHibrido(valor) {
+  const sel = document.getElementById('opc-fibs');
+  sel.value = sel.value === valor ? '' : valor;
+  renderPuroHibrido(); renderOpcoes();
+  document.getElementById('opc-tbody').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function renderPuroHibrido() {
+  const linhas = opcDados.linhas || [];
+  const card = document.getElementById('ph-card');
+  if (!linhas.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  const c = contarPuroHibrido(linhas);
+  const fibs = document.getElementById('opc-fibs').value;
+  const pct = n => (n / c.total * 100).toFixed(1);
+  const decididos = c.puro + c.hibrido;
+  document.getElementById('ph-nums').innerHTML = [
+    ['', 'Clientes na campanha', c.total, ''],
+    ['falta', 'Faltam decidir', c.falta, 'A definir'],
+    ['puro', 'Puro', c.puro, 'Dentro do Simples'],
+    ['hib', 'Híbrido', c.hibrido, 'Regular']
+  ].map(([cl, lb, n, v]) => `<div class="ph-num ${cl} ${v && fibs === v ? 'sel' : ''}" ${v ? `onclick="filtrarPuroHibrido('${v}')" title="Mostrar só esses na lista abaixo"` : `onclick="filtrarPuroHibrido('')"`}><b>${n}</b><span>${lb}</span></div>`).join('');
+  document.getElementById('ph-barra').innerHTML =
+    `<i style="width:${pct(c.puro)}%;background:var(--ok)"></i><i style="width:${pct(c.hibrido)}%;background:var(--info)"></i><i style="width:${pct(c.falta)}%;background:var(--danger)"></i>`;
+  document.querySelector('#ph-card .ph-sub').innerHTML =
+    `<b>${decididos} de ${c.total}</b> já decididos (${Math.round(decididos / c.total * 100)}%) · <b>Puro</b> = IBS/CBS dentro do DAS · <b>Híbrido</b> = IBS/CBS por fora (Regular)`;
+  const pend = linhas.filter(l => l.ibs_cbs !== 'Dentro do Simples' && l.ibs_cbs !== 'Regular');
+  document.getElementById('ph-lista').innerHTML = pend.length
+    ? pend.map(l => `<div class="ph-item">
+        <div class="nm" onclick="abrirOpcEdicao(${l.id})" style="cursor:pointer" title="Abrir detalhes">${escH(l.cliente_nome)}<small>${escH(l.cnpj) || 'sem CNPJ'}</small></div>
+        <button class="ph-btn p" onclick="definirPuroHibrido(${l.id},'Dentro do Simples')">Puro</button>
+        <button class="ph-btn h" onclick="definirPuroHibrido(${l.id},'Regular')">Híbrido</button>
+      </div>`).join('')
+    : '<div class="ph-ok">✓ Todos os clientes já têm decisão entre puro e híbrido.</div>';
+}
+async function definirPuroHibrido(id, valor) {
+  const l = opcDados.linhas.find(x => x.id === id);
+  const r = await api('/api/opcoes/' + id, { method: 'PUT', body: JSON.stringify({ ibs_cbs: valor }) });
+  if (!r || r.erro) { toast(r?.erro || 'Erro ao salvar', 'erro'); return; }
+  toast(`✓ ${l ? l.cliente_nome : 'Cliente'}: ${OPC_IBS_NOME[valor]}`);
+  loadOpcoes();
 }
 
 function renderOpcoes(semRecarregarTopo) {
@@ -2943,13 +3056,13 @@ function renderOpcoes(semRecarregarTopo) {
   tb.innerHTML = linhas.map(l => {
     let prazo = '<span style="color:var(--text3)">—</span>';
     if (l.prazo_pendencia) { const d = diasP(l.prazo_pendencia); prazo = `<span class="sb ${d<=5?'sat':'spe'}">${fmtD(l.prazo_pendencia).slice(0,5)} · ${d<0?'vencido':d===0?'hoje':d+'d'}</span>`; }
-    const dec = l.ibs_cbs === 'Regular' ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}">${escH(l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
+    const dec = l.ibs_cbs === 'Regular' ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}">${escH(OPC_DEC_NOME[l.decisao]||l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
     return `<tr class="${l.simples_status==='nao_iniciada'?'opc-linha-urg':''}" style="cursor:pointer" onclick="abrirOpcEdicao(${l.id})">
       <td><div style="font-weight:600;color:var(--text)">${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+((l.cnpj||'').replace(/\D/g,'').length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
       <td><span class="sb ${OPC_COR[l.simples_status]||'spe'}"><span class="dot"></span>${opcDados.status[l.simples_status]||l.simples_status}</span></td>
       <td style="max-width:220px">${escH(l.pendencia)||'<span style="color:var(--text3)">—</span>'}${l.pendencia_orgao?'<div style="font-size:11px;color:var(--text3)">'+escH(l.pendencia_orgao)+'</div>':''}</td>
       <td>${prazo}</td>
-      <td><span class="sb ${OPC_IBS_COR[l.ibs_cbs]||'spe'}">${escH(l.ibs_cbs)}</span></td>
+      <td><span class="sb ${OPC_IBS_COR[l.ibs_cbs]||'spe'}">${escH(OPC_IBS_NOME[l.ibs_cbs]||l.ibs_cbs)}</span></td>
       <td>${dec}</td>
       <td><button class="btn-icon" onclick="event.stopPropagation();abrirOpcEdicao(${l.id})" title="Editar">✏️</button></td></tr>`;
   }).join('');
@@ -3529,6 +3642,18 @@ async function confirmarImport() {
   toast(`✅ ${r.criados} cliente(s) importado(s)`);
   loadClientes();
 }
+
+async function trocarSenhaLogin() {
+  const atual = document.getElementById('cfg-login-atual').value;
+  const nova = document.getElementById('cfg-login-nova').value, nova2 = document.getElementById('cfg-login-nova2').value;
+  if (nova !== nova2) { toast('As duas senhas novas não são iguais', 'erro'); return; }
+  const r = await api('/api/minha-senha', { method:'POST', body: JSON.stringify({ atual, nova }) });
+  if (!r || r.erro) { toast(r?.erro || 'Erro ao salvar', 'erro'); return; }
+  ['cfg-login-atual','cfg-login-nova','cfg-login-nova2'].forEach(i => document.getElementById(i).value = '');
+  document.getElementById('aviso-senha-padrao').style.display = 'none';
+  toast('🔑 ' + r.mensagem);
+}
+api('/api/senha-padrao').then(r => { if (r && r.padrao) document.getElementById('aviso-senha-padrao').style.display = 'block'; });
 
 carregarUsuario();
 loadClientes();

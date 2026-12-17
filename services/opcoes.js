@@ -57,11 +57,11 @@ function montarAlertas(linhas, ano) {
   const dDec = diasAte(dc.decisao);
   if (regular.length && dDec >= 0)
     alertas.push({ nivel: dDec <= 10 ? 'critico' : 'info', data: dc.decisao, dias: dDec,
-      texto: `Decidir se ${regular.length} cliente(s) no Regular continuam no Regular ou cancelam a opção` });
+      texto: `Decidir se ${regular.length} cliente(s) no híbrido continuam no híbrido ou voltam ao puro: ${regular.map(l => l.cliente_nome).join(', ')}` });
   const semIbs = linhas.filter(l => l.ibs_cbs === 'A definir');
   if (semIbs.length)
     alertas.push({ nivel: 'atencao', data: dc.prazoOpcao, dias: dOp,
-      texto: `${semIbs.length} cliente(s) sem escolha de IBS/CBS: ${semIbs.map(l => l.cliente_nome).join(', ')}` });
+      texto: `${semIbs.length} cliente(s) ainda sem decidir entre puro e híbrido: ${semIbs.map(l => l.cliente_nome).join(', ')}` });
   return alertas.sort((a, b) => a.data.localeCompare(b.data));
 }
 

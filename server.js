@@ -106,6 +106,26 @@ app.get('/api/me', (req, res) => {
   res.json(req.session.usuario);
 });
 
+// Troca a senha de login do usuário logado (exige a senha atual)
+app.post('/api/minha-senha', autenticar, async (req, res) => {
+  try {
+    const atual = String(req.body.atual || ''), nova = String(req.body.nova || '');
+    if (nova.length < 8) return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres.' });
+    if (nova === 'admin123') return res.status(400).json({ erro: 'Escolha uma senha diferente da senha padrão.' });
+    const u = await get('SELECT senha FROM usuarios WHERE id=?', [req.session.usuario.id]);
+    if (!u || !bcrypt.compareSync(atual, u.senha)) return res.status(400).json({ erro: 'Senha atual incorreta.' });
+    await run('UPDATE usuarios SET senha=? WHERE id=?', [bcrypt.hashSync(nova, 10), req.session.usuario.id]);
+    res.json({ mensagem: 'Senha de login alterada' });
+  } catch(e) { res.status(500).json({ erro: e.message }); }
+});
+// Avisa a tela se o usuário ainda está com a senha padrão
+app.get('/api/senha-padrao', autenticar, async (req, res) => {
+  try {
+    const u = await get('SELECT senha FROM usuarios WHERE id=?', [req.session.usuario.id]);
+    res.json({ padrao: !!(u && bcrypt.compareSync('admin123', u.senha)) });
+  } catch(e) { res.status(500).json({ erro: e.message }); }
+});
+
 app.use('/portal', portalRouter); // portal do cliente: acesso por link pessoal, sem login
 if (monitorRouter) app.use('/api/monitor-fiscal', autenticar, monitorRouter);
 app.use('/api', autenticar, documentosRouter);

@@ -30,11 +30,10 @@
   <p class="sub">Sistema de Obrigações Acessórias</p>
   <div class="erro" id="erro"></div>
   <label for="email">E-mail</label>
-  <input type="email" id="email" placeholder="admin@contafacil.com" value="admin@contafacil.com">
+  <input type="email" id="email" placeholder="seu e-mail" autocomplete="username">
   <label for="senha">Senha</label>
-  <input type="password" id="senha" placeholder="••••••••" value="admin123" onkeydown="if(event.key==='Enter')login()">
+  <input type="password" id="senha" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
   <button onclick="login()">Entrar</button>
-  <p class="hint">Login padrão: admin@contafacil.com · admin123</p>
 </div>
 <script>
 async function login() {
