@@ -699,7 +699,7 @@ select.fi option{background:var(--card)}
       <div class="page" id="page-reforma">
         <div class="card" style="padding:20px 24px">
           <div style="background:rgba(37,99,235,.08);border-left:4px solid var(--info);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:1.6">
-            ℹ️ <strong>Estimativa, não valor definitivo.</strong> Em 28/10/2026 o TCU aprovou a alíquota de referência da <strong>CBS de 11,3% para 2027</strong> (o governo previa 8,8%). O Senado ainda precisa fixar o percentual por resolução até 15/12. Em 2027/2028 o IBS fica em 0,1% (teste) e a CBS é reduzida em 0,1 p.p.; PIS/Cofins são extintos e ICMS/ISS seguem até 2028. Use como referência de planejamento, não como cálculo oficial.
+            ℹ️ <strong>Alíquota definida.</strong> A Resolução do Senado nº 61/2026 (DOU de 11/12/2026) fixou a alíquota de referência da <strong>CBS em 10,5% para 2027</strong>, abaixo dos 11,3% calculados pelo TCU. Na prática, a CBS cobrada em 2027 é de <strong>10,4%</strong>. Em 2027/2028 o IBS fica em 0,1% (teste) e a CBS é reduzida em 0,1 p.p.; PIS/Cofins são extintos e ICMS/ISS seguem até 2028. Use como referência de planejamento, não como cálculo oficial.
           </div>
           <div style="background:rgba(0,20,131,.08);border-left:4px solid var(--gold);border-radius:8px;padding:14px 16px;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:1.8">
             🤝 <strong>Regime híbrido do Simples Nacional — vale a pena?</strong><br>
@@ -745,7 +745,7 @@ select.fi option{background:var(--card)}
           </div>
           <div class="fr">
             <div class="fg"><label class="fl">Fase da reforma</label>
-              <div class="fi" style="display:flex;align-items:center;color:var(--text2);background:var(--bg2)">2027/2028 — CBS 11,2% (11,3% − 0,1 p.p.) + IBS 0,1% = 11,3%, por fora</div>
+              <div class="fi" style="display:flex;align-items:center;color:var(--text2);background:var(--bg2)">2027/2028 — CBS 10,4% (10,5% − 0,1 p.p.) + IBS 0,1% = 10,5%, por fora</div>
               <input type="hidden" id="rf-ano" value="2027">
             </div>
           </div>
@@ -2587,7 +2587,7 @@ function calcularReforma() {
   if (!faturamento) { toast('Informe o faturamento mensal', 'erro'); return; }
   if (!percDas) { toast('Informe o % do DAS referente a PIS/COFINS', 'erro'); return; }
 
-  const aliquotasNovas = { '2026': 1, '2027': 11.3, '2033': 26.5 }; // 2027: CBS 11,3% (TCU 28/10/2026) − 0,1 p.p. + IBS 0,1%
+  const aliquotasNovas = { '2026': 1, '2027': 10.5, '2033': 26.5 }; // 2027: CBS 10,5% (Resolução do Senado 61/2026) − 0,1 p.p. + IBS 0,1%
   const aliquotaNova = aliquotasNovas[fase];
 
   // Cenário A — IBS/CBS embutido no DAS (Simples Nacional normal, como é hoje)
