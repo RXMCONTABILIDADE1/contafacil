@@ -3,32 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ContaFácil — Obrigações Acessórias</title>
+<title>ContaFácil — RXM Contabilidade</title>
+<link rel="icon" type="image/png" href="/icone-rxm.png">
 <style>
 :root {
   --c-ok-bg:#dcfce7; --c-ok-fg:#166534; --c-info-bg:#dbeafe; --c-info-fg:#1e40af;
   --c-warn-bg:#fef3c7; --c-warn-fg:#92400e; --c-bad-bg:#fee2e2; --c-bad-fg:#991b1b;
   --c-pur-bg:#f3e8ff; --c-pur-fg:#6b21a8; --c-ret-bg:#ede9fe; --c-ret-fg:#5b21b6;
-  --navy: #0F2044;
-  --navy2: #1a3a6b;
-  --navy3: #243d6e;
-  --gold: #C9A84C;
-  --gold2: #e8c96d;
-  --gold3: #f5d98a;
+  --navy: #001483;
+  --navy2: #0c22a8;
+  --navy3: #2a3fb5;
+  --gold: #1d3bc4;
+  --gold2: #ffffff;
+  --gold3: #dfe5ff;
   --white: #ffffff;
-  --bg: #f0f4f8;
-  --bg2: #e8eef5;
+  --bg: #f5f6fa;
+  --bg2: #eceef5;
   --card: #ffffff;
-  --border: #dde4ef;
-  --text: #1a2744;
-  --text2: #4a5568;
-  --text3: #8a94a6;
+  --border: #e3e6ef;
+  --text: #111a3d;
+  --text2: #4b5368;
+  --text3: #868da2;
   --danger: #dc2626;
   --warn: #d97706;
   --ok: #059669;
   --info: #2563eb;
-  --shadow: 0 2px 12px rgba(15,32,68,.08);
-  --shadow2: 0 4px 24px rgba(15,32,68,.14);
+  --shadow: 0 1px 2px rgba(16,24,64,.05);
+  --shadow2: 0 6px 20px rgba(16,24,64,.10);
   --radius: 12px;
   --radius2: 8px;
 }
@@ -36,13 +37,17 @@
   --c-ok-bg:rgba(5,150,105,.2); --c-ok-fg:#34d399; --c-info-bg:rgba(37,99,235,.22); --c-info-fg:#93c5fd;
   --c-warn-bg:rgba(217,119,6,.2); --c-warn-fg:#fbbf24; --c-bad-bg:rgba(220,38,38,.2); --c-bad-fg:#fca5a5;
   --c-pur-bg:rgba(147,51,234,.22); --c-pur-fg:#d8b4fe; --c-ret-bg:rgba(139,92,246,.22); --c-ret-fg:#c4b5fd;
-  --bg: #0a1628;
-  --bg2: #0f1e38;
-  --card: #162240;
-  --border: #243d6e;
-  --text: #e8eef8;
-  --text2: #a0b0cc;
-  --text3: #6a80a0;
+  --navy: #3550d8;
+  --navy2: #4a63e0;
+  --navy3: #5f76e6;
+  --gold: #8fa2ff;
+  --bg: #0b0f1e;
+  --bg2: #12172b;
+  --card: #161c33;
+  --border: #262e4d;
+  --text: #e7eaf5;
+  --text2: #a5acc4;
+  --text3: #6f7793;
   --shadow: 0 2px 12px rgba(0,0,0,.3);
   --shadow2: 0 4px 24px rgba(0,0,0,.4);
 }
@@ -50,15 +55,15 @@
 body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
 .layout{display:flex;min-height:100vh}
 .sidebar{width:240px;background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 100%);display:flex;flex-direction:column;flex-shrink:0;position:sticky;top:0;height:100vh;box-shadow:4px 0 24px rgba(15,32,68,.2)}
-.logo{display:flex;align-items:center;gap:12px;padding:24px 20px;border-bottom:1px solid rgba(201,168,76,.2)}
-.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--navy);font-weight:800;font-size:18px;flex-shrink:0;box-shadow:0 4px 12px rgba(201,168,76,.4)}
+.logo{display:flex;align-items:center;gap:12px;padding:24px 20px;border-bottom:1px solid rgba(0,20,131,.2)}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--navy);font-weight:800;font-size:18px;flex-shrink:0;box-shadow:0 4px 12px rgba(0,20,131,.4)}
 .logo h1{font-size:16px;font-weight:700;color:var(--white);letter-spacing:-.3px}
-.logo p{font-size:10px;color:rgba(201,168,76,.8);margin-top:1px}
+.logo p{font-size:10px;color:rgba(0,20,131,.8);margin-top:1px}
 nav{padding:10px 12px;flex:1;overflow-y:auto}
-.nav-section{font-size:9px;color:rgba(201,168,76,.6);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:6px 8px 3px;margin-top:6px}
+.nav-section{font-size:9px;color:rgba(0,20,131,.6);font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:6px 8px 3px;margin-top:6px}
 .nav-item{display:flex;align-items:center;gap:10px;padding:8px 12px;cursor:pointer;color:rgba(255,255,255,.7);font-size:13px;transition:all .2s;border-radius:var(--radius2);margin-bottom:2px;position:relative}
 .nav-item:hover{background:rgba(255,255,255,.1);color:var(--white)}
-.nav-item.active{background:linear-gradient(135deg,rgba(201,168,76,.25),rgba(201,168,76,.1));color:var(--gold2);font-weight:600}
+.nav-item.active{background:linear-gradient(135deg,rgba(0,20,131,.25),rgba(0,20,131,.1));color:var(--gold2);font-weight:600}
 .nav-item.active::before{content:'';position:absolute;left:0;top:50%;transform:translateY(-50%);width:3px;height:60%;background:var(--gold);border-radius:0 3px 3px 0}
 .nav-item .icon{font-size:17px;width:22px;text-align:center;flex-shrink:0}
 .badge{background:var(--danger);color:#fff;border-radius:20px;font-size:9px;padding:1px 7px;margin-left:auto;font-weight:600}
@@ -103,8 +108,8 @@ nav{padding:10px 12px;flex:1;overflow-y:auto}
 .btn{padding:8px 14px;border-radius:var(--radius2);font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;transition:all .2s;display:inline-flex;align-items:center;gap:6px}
 .btn-primary{background:linear-gradient(135deg,var(--navy),var(--navy2));color:var(--gold2);border:none;box-shadow:0 2px 8px rgba(15,32,68,.3)}
 .btn-primary:hover{background:linear-gradient(135deg,var(--navy2),var(--navy3));box-shadow:0 4px 16px rgba(15,32,68,.4);transform:translateY(-1px)}
-.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);border:none;box-shadow:0 2px 8px rgba(201,168,76,.3);font-weight:700}
-.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(201,168,76,.4)}
+.btn-gold{background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--navy);border:none;box-shadow:0 2px 8px rgba(0,20,131,.3);font-weight:700}
+.btn-gold:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(0,20,131,.4)}
 .btn-sec{background:var(--bg);color:var(--text2);border:1px solid var(--border)}
 .btn-sec:hover{background:var(--bg2);color:var(--text);border-color:var(--navy)}
 .btn-sm{padding:5px 10px;font-size:11px;border-radius:6px}
@@ -127,7 +132,7 @@ nav{padding:10px 12px;flex:1;overflow-y:auto}
 .fg{margin-bottom:14px}
 .fl{font-size:11px;color:var(--text3);margin-bottom:5px;display:block;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .fi{width:100%;padding:9px 12px;border:1px solid var(--border);border-radius:var(--radius2);font-size:13px;background:var(--bg);color:var(--text);font-family:inherit;transition:all .2s}
-.fi:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,168,76,.15)}
+.fi:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(0,20,131,.15)}
 .fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .mf{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
 .toast{position:fixed;bottom:24px;right:24px;background:var(--navy);color:var(--gold2);padding:12px 18px;border-radius:var(--radius2);font-size:13px;font-weight:600;opacity:0;transition:all .3s;pointer-events:none;z-index:200;box-shadow:var(--shadow2);border-left:4px solid var(--gold)}
@@ -143,12 +148,12 @@ nav{padding:10px 12px;flex:1;overflow-y:auto}
 .agenda-item.concluido .agenda-titulo{text-decoration:line-through;color:var(--text3)}
 .agenda-check{width:22px;height:22px;border-radius:50%;border:2px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;margin-top:1px;background:var(--bg)}
 .agenda-check.checked{background:var(--ok);border-color:var(--ok);color:#fff}
-.agenda-check:hover{border-color:var(--gold);background:rgba(201,168,76,.1)}
+.agenda-check:hover{border-color:var(--gold);background:rgba(0,20,131,.1)}
 .agenda-titulo{font-size:13px;font-weight:600;color:var(--text)}
 .agenda-meta{font-size:11px;color:var(--text3);margin-top:3px}
 .agenda-atrasado{background:rgba(217,119,6,.05);border-left:3px solid var(--warn)}
 .notif-item{display:flex;align-items:flex-start;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);transition:background .15s;cursor:pointer}
-.notif-item.unread{background:rgba(201,168,76,.05)}
+.notif-item.unread{background:rgba(0,20,131,.05)}
 .notif-item:hover{background:var(--bg)}
 .notif-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
 .obrig-section{margin-bottom:24px}
@@ -159,9 +164,9 @@ nav{padding:10px 12px;flex:1;overflow-y:auto}
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cwd{text-align:center;font-size:11px;color:var(--text3);padding:8px 0;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
 .cd{min-height:76px;border:1px solid var(--border);border-radius:var(--radius2);padding:6px 8px;background:var(--card);transition:all .2s}
-.cd:hover{border-color:var(--gold);box-shadow:0 2px 8px rgba(201,168,76,.2)}
+.cd:hover{border-color:var(--gold);box-shadow:0 2px 8px rgba(0,20,131,.2)}
 .cd.om{background:var(--bg);opacity:.4}
-.cd.tday{border-color:var(--gold);background:rgba(201,168,76,.08)}
+.cd.tday{border-color:var(--gold);background:rgba(0,20,131,.08)}
 .cdn{font-size:12px;color:var(--text3);margin-bottom:3px;font-weight:600}
 .cd.tday .cdn{color:var(--gold);font-weight:800}
 .ce{font-size:9px;padding:2px 5px;border-radius:4px;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -283,6 +288,37 @@ select.fi option{background:var(--card)}
 .opc-pre{background:rgba(217,119,6,.12);color:var(--warn);padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;margin-left:6px}
 .opc-bar{height:8px;border-radius:5px;overflow:hidden;display:flex;background:var(--bg2);margin:-8px 0 20px}
 .opc-bar i{display:block;height:100%}
+/* ===== TEMA RXM — visual limpo ===== */
+.sidebar{background:var(--card);border-right:1px solid var(--border);box-shadow:none}
+.logo{flex-direction:column;align-items:flex-start;gap:4px;padding:14px 20px 10px;border-bottom:1px solid var(--border)}
+.logo img{height:48px;width:auto;display:block}
+.logo p{font-size:11px;color:var(--text3);margin:0}
+[data-theme="dark"] .logo img{background:#fff;border-radius:8px;padding:4px 6px}
+.nav-section{color:var(--text3);font-size:10px}
+.nav-item{padding:7px 12px}
+.sidebar-footer{padding:12px}
+.user-card{margin-bottom:8px;padding:8px 10px}
+.nav-item{color:var(--text2)}
+.nav-item:hover{background:var(--bg);color:var(--text)}
+.nav-item.active{background:rgba(0,20,131,.07);color:var(--navy);font-weight:600}
+[data-theme="dark"] .nav-item.active{background:rgba(143,162,255,.12);color:#b8c4ff}
+.nav-item.active::before{background:var(--navy)}
+.sidebar-footer{border-top:1px solid var(--border)}
+.user-card{background:var(--bg);border:1px solid var(--border)}
+.user-av{background:var(--navy);color:#fff}
+.user-name{color:var(--text)}
+.user-email{color:var(--text3)}
+.btn-logout{background:transparent;border:1px solid var(--border);color:var(--text2)}
+.btn-logout:hover{background:var(--c-bad-bg);border-color:transparent;color:var(--c-bad-fg)}
+.topbar{box-shadow:none}
+.metric{box-shadow:none}
+.metric::before{display:none}
+.card{box-shadow:none}
+.btn-primary,.btn-gold{background:var(--navy);color:#fff;border:none;box-shadow:none}
+.btn-primary:hover,.btn-gold:hover{background:var(--navy2);box-shadow:none;transform:none}
+.theme-toggle:hover{background:var(--bg2);color:var(--text)}
+.toast{background:var(--navy);color:#fff}
+@media (max-width:900px){.sidebar{box-shadow:0 0 40px rgba(16,24,64,.2)}}
 </style>
 </head>
 <body>
@@ -290,8 +326,8 @@ select.fi option{background:var(--card)}
   <div class="sidebar-fundo" id="sidebar-fundo" onclick="fecharMenu()"></div>
   <aside class="sidebar" id="sidebar">
     <div class="logo">
-      <div class="logo-icon">CF</div>
-      <div><h1>ContaFácil</h1><p>Obrigações Acessórias</p></div>
+      <img src="/logo-rxm.png" alt="RXM Contabilidade">
+      <p>ContaFácil · Obrigações acessórias</p>
     </div>
     <nav>
       <div class="nav-section">Rotina</div>
@@ -665,7 +701,7 @@ select.fi option{background:var(--card)}
           <div style="background:rgba(37,99,235,.08);border-left:4px solid var(--info);border-radius:8px;padding:12px 16px;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:1.6">
             ℹ️ <strong>Estimativa, não valor definitivo.</strong> Em 28/10/2026 o TCU aprovou a alíquota de referência da <strong>CBS de 11,3% para 2027</strong> (o governo previa 8,8%). O Senado ainda precisa fixar o percentual por resolução até 15/12. Em 2027/2028 o IBS fica em 0,1% (teste) e a CBS é reduzida em 0,1 p.p.; PIS/Cofins são extintos e ICMS/ISS seguem até 2028. Use como referência de planejamento, não como cálculo oficial.
           </div>
-          <div style="background:rgba(201,168,76,.08);border-left:4px solid var(--gold);border-radius:8px;padding:14px 16px;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:1.8">
+          <div style="background:rgba(0,20,131,.08);border-left:4px solid var(--gold);border-radius:8px;padding:14px 16px;margin-bottom:20px;font-size:12px;color:var(--text2);line-height:1.8">
             🤝 <strong>Regime híbrido do Simples Nacional — vale a pena?</strong><br>
             A partir de 2027, cliente do Simples pode escolher recolher o IBS/CBS "por fora" (regime híbrido, não-cumulativo), ao invés de deixar embutido na guia única do Simples.<br>
             • <strong>Vende principalmente pra consumidor final (B2C)?</strong> Geralmente não vale a pena — fica no Simples normal, mais simples de operar.<br>
@@ -987,7 +1023,7 @@ select.fi option{background:var(--card)}
       <div class="modal-title" style="margin:0" id="modal-client-titulo">🏢 Novo Cliente</div>
       <button onclick="closeModal('client')" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
     </div>
-    <div style="background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.3);border-radius:var(--radius2);padding:14px;margin-bottom:16px">
+    <div style="background:rgba(0,20,131,.08);border:1px solid rgba(0,20,131,.3);border-radius:var(--radius2);padding:14px;margin-bottom:16px">
       <label class="fl" style="color:var(--navy);margin-bottom:8px">🔍 Buscar pelo CNPJ na Receita Federal</label>
       <div style="display:flex;gap:8px">
         <input class="fi" type="text" id="mc-cnpj" placeholder="00.000.000/0001-00" oninput="formatarCNPJ(this)" style="flex:1;font-size:15px;font-weight:600">
@@ -2757,12 +2793,12 @@ function imprimirRelatorio({ titulo, subtitulo = '', colunas, linhas = [], resum
   @page { size: A4 landscape; margin: 12mm; }
   * { box-sizing: border-box; }
   body { font-family: 'Segoe UI', system-ui, sans-serif; color: #1a2744; margin: 0; padding: 18px; font-size: 11px; }
-  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0F2044; padding-bottom: 8px; margin-bottom: 10px; gap: 20px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #001483; padding-bottom: 8px; margin-bottom: 10px; gap: 20px; }
   h1 { font-size: 17px; margin: 0; } .sub { color: #4a5568; margin-top: 3px; } .meta { text-align: right; color: #4a5568; white-space: nowrap; }
   .resumo { display: flex; gap: 18px; flex-wrap: wrap; margin: 0 0 10px; }
   .resumo b { font-size: 13px; }
   table { width: 100%; border-collapse: collapse; }
-  th { background: #0F2044; color: #fff; text-align: left; padding: 5px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  th { background: #001483; color: #fff; text-align: left; padding: 5px 6px; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   td { padding: 5px 6px; border-bottom: 1px solid #d5dbe6; vertical-align: top; }
   tr:nth-child(even) td { background: #f5f7fb; }
   td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -2773,7 +2809,7 @@ function imprimirRelatorio({ titulo, subtitulo = '', colunas, linhas = [], resum
   footer { margin-top: 28px; display: flex; gap: 40px; color: #4a5568; }
   footer div { flex: 1; border-top: 1px solid #8a94a6; padding-top: 4px; }
   .barra { background: #fff8e6; border: 1px solid #e8c96d; padding: 8px 12px; margin-bottom: 12px; border-radius: 8px; display: flex; gap: 10px; align-items: center; }
-  .barra button { background: #0F2044; color: #e8c96d; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+  .barra button { background: #001483; color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
   @media print { .barra { display: none; } body { padding: 0; } }
 </style></head><body>
 <div class="barra"><button onclick="window.print()">🖨 Imprimir / Salvar PDF</button><span>Para guardar o arquivo, escolha "Salvar como PDF" em Destino.</span></div>
