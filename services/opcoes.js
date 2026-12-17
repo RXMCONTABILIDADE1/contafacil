@@ -40,7 +40,9 @@ function diasAte(dataIso) {
   return Math.round((new Date(dataIso + 'T12:00:00') - hoje) / 86400000);
 }
 
-function montarAlertas(linhas, ano) {
+function montarAlertas(todas, ano) {
+  // MEI e Associação não fazem opção pelo Simples: ficam fora das pendências e avisos
+  const linhas = todas.filter(l => l.ibs_cbs !== 'MEI' && l.ibs_cbs !== 'Associação');
   const dc = datasCampanha(ano);
   const alertas = [];
   const semOpcao = linhas.filter(l => l.simples_status === 'nao_iniciada');

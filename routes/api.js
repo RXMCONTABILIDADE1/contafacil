@@ -722,7 +722,7 @@ router.get('/clientes/:id/notas', async (req, res) => {
 // OPÇÕES ANUAIS — Simples Nacional + IBS/CBS
 const OPC_CAMPOS = {
   simples_status: v => opc.STATUS[v] || v,
-  ibs_cbs: v => ({ 'Regular':'Híbrido · CBS/IBS por fora', 'Dentro do Simples':'Puro · CBS/IBS por dentro', 'A definir':'Falta decidir' }[v] || v),
+  ibs_cbs: v => ({ 'Regular':'Híbrido · CBS/IBS por fora', 'Dentro do Simples':'Puro · CBS/IBS por dentro', 'A definir':'Falta decidir', 'MEI':'MEI', 'Associação':'Associação' }[v] || v),
   decisao: v => ({ 'A decidir':'A confirmar', 'Manter no Regular':'Confirmada', 'Cancelar opção':'Confirmada' }[v] || v),
   pendencia: v => v || '(sem pendência)', pendencia_orgao: v => v || '—',
   protocolo: v => v || '—', incluido_em: v => String(v).split('T')[0]

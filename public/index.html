@@ -1087,7 +1087,7 @@ select.fi option{background:var(--card)}
     </div>
     <div class="fr">
       <div class="fg"><label class="fl">Opção pelo Simples</label><select class="fi" id="opn-status"></select></div>
-      <div class="fg"><label class="fl">Opção</label><select class="fi" id="opn-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option></select></div>
+      <div class="fg"><label class="fl">Opção</label><select class="fi" id="opn-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option><option value="MEI">MEI</option><option value="Associação">Associação</option></select></div>
     </div>
     <input type="hidden" id="opn-uf"><input type="hidden" id="opn-email">
     <div class="mf"><button class="btn btn-sec" onclick="fecharOpcModais()">Cancelar</button><button class="btn btn-gold" onclick="salvarOpcNovo()">✓ Adicionar</button></div>
@@ -1105,7 +1105,7 @@ select.fi option{background:var(--card)}
     <div class="fg"><label class="fl">Nomes</label><textarea class="fi" id="opl-nomes" rows="9" placeholder="RXM&#10;Gilberto&#10;Kauex&#10;..."></textarea></div>
     <div class="fr">
       <div class="fg"><label class="fl">Situação para todos</label><select class="fi" id="opl-status"></select></div>
-      <div class="fg"><label class="fl">Opção (para todos)</label><select class="fi" id="opl-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option></select></div>
+      <div class="fg"><label class="fl">Opção (para todos)</label><select class="fi" id="opl-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option><option value="MEI">MEI</option><option value="Associação">Associação</option></select></div>
     </div>
     <div class="mf"><button class="btn btn-sec" onclick="fecharOpcModais()">Cancelar</button><button class="btn btn-gold" onclick="salvarOpcLote()">✓ Adicionar todos</button></div>
   </div>
@@ -1130,7 +1130,7 @@ select.fi option{background:var(--card)}
     </div>
     <div class="fg"><label class="fl">Pendência</label><textarea class="fi" id="ope-pend" rows="2" placeholder="O que falta regularizar"></textarea></div>
     <div class="fr">
-      <div class="fg"><label class="fl">Opção</label><select class="fi" id="ope-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option></select></div>
+      <div class="fg"><label class="fl">Opção</label><select class="fi" id="ope-ibs"><option value="A definir">Falta decidir</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option><option value="MEI">MEI</option><option value="Associação">Associação</option></select></div>
       <div class="fg"><label class="fl">Confirmação</label><select class="fi" id="ope-dec"><option value="A decidir">A confirmar</option><option value="Manter no Regular">Confirmada</option></select></div>
     </div>
     <div class="fr">
@@ -2884,16 +2884,16 @@ function imprimirFinanceiro() {
 function imprimirOpcoes() {
   const busca = (document.getElementById('opc-busca').value || '').toLowerCase();
   const fibs = document.getElementById('opc-fibs').value;
-  const l = opcDados.linhas.filter(x => (!opcFiltro || x.simples_status === opcFiltro) && (!fibs || x.ibs_cbs === fibs) && (x.cliente_nome.toLowerCase().includes(busca) || (x.cnpj || '').includes(busca)));
+  const l = opcDados.linhas.filter(x => opcPassaFiltro(x) && (!fibs || x.ibs_cbs === fibs) && (x.cliente_nome.toLowerCase().includes(busca) || (x.cnpj || '').includes(busca)));
   const st = k => opcDados.status[k] || k;
-  const filtros = [opcFiltro ? st(opcFiltro) : '', fibs ? (OPC_IBS_NOME[fibs] || fibs) : '', busca ? `busca "${busca}"` : ''].filter(Boolean).join(' · ');
+  const filtros = [OPC_ABAS[opcFiltro] ? OPC_ABAS[opcFiltro] : opcFiltro ? st(opcFiltro) : '', fibs ? (OPC_IBS_NOME[fibs] || fibs) : '', busca ? `busca "${busca}"` : ''].filter(Boolean).join(' · ');
   imprimirRelatorio({
     titulo: `Opções ${OPC_ANO} · Simples Nacional e IBS/CBS`,
     subtitulo: (filtros || 'Todos os clientes da campanha') + ` · opção até ${fmtD(opcDados.datas.prazoOpcao)} · decisão até ${fmtD(opcDados.datas.decisao)}`,
     colunas: [{ t: 'Cliente' }, { t: 'CNPJ', w: '125px', num: true }, { t: 'Opção Simples', w: '130px' }, { t: 'Pendência' }, { t: 'Prazo', w: '72px', num: true }, { t: 'Opção', w: '130px' }, { t: 'Confirmação', w: '90px' }, { t: 'Protocolo', w: '95px' }],
     linhas: l.map(x => [x.cliente_nome + (x.pre_cadastro == 1 ? ' (pré-cadastro)' : ''), x.cnpj, st(x.simples_status), [x.pendencia, x.pendencia_orgao].filter(Boolean).join(' · '), x.prazo_pendencia ? fmtD(x.prazo_pendencia) : '—', OPC_IBS_NOME[x.ibs_cbs] || x.ibs_cbs, x.ibs_cbs !== 'A definir' ? (OPC_DEC_NOME[x.decisao] || x.decisao) : '—', x.protocolo]),
-    resumo: [['Puro · CBS/IBS por dentro', l.filter(x => x.ibs_cbs === 'Dentro do Simples').length], ['Híbrido · CBS/IBS por fora', l.filter(x => x.ibs_cbs === 'Regular').length], ['Falta decidir puro/híbrido', l.filter(x => x.ibs_cbs !== 'Dentro do Simples' && x.ibs_cbs !== 'Regular').length]]
-      .concat(Object.keys(opcDados.status).map(k => [st(k), l.filter(x => x.simples_status === k).length])).filter(r => r[1] > 0)
+    resumo: [['Puro · CBS/IBS por dentro', l.filter(x => x.ibs_cbs === 'Dentro do Simples').length], ['Híbrido · CBS/IBS por fora', l.filter(x => x.ibs_cbs === 'Regular').length], ['Falta decidir puro/híbrido', l.filter(x => x.ibs_cbs === 'A definir').length], ['MEI', l.filter(x => x.ibs_cbs === 'MEI').length], ['Associação', l.filter(x => x.ibs_cbs === 'Associação').length]]
+      .concat(Object.keys(opcDados.status).map(k => [st(k), l.filter(x => !opcEspecial(x) && x.simples_status === k).length])).filter(r => r[1] > 0)
   });
 }
 
@@ -2978,7 +2978,15 @@ let opcDados = { linhas: [], alertas: [], status: {}, datas: {} };
 let opcFiltro = '';
 const OPC_COR = { nao_iniciada:'sat', solicitada:'sne', pendencia:'spe', pendencia_cliente:'san', deferida:'sok', indeferida:'sat' };
 const OPC_IBS_COR = { 'Regular':'san', 'Dentro do Simples':'sok', 'A definir':'sat' };
-const OPC_IBS_NOME = { 'Regular':'Híbrido · CBS/IBS por fora', 'Dentro do Simples':'Puro · CBS/IBS por dentro', 'A definir':'Falta decidir' };
+const OPC_IBS_NOME = { 'Regular':'Híbrido · CBS/IBS por fora', 'Dentro do Simples':'Puro · CBS/IBS por dentro', 'A definir':'Falta decidir', 'MEI':'MEI', 'Associação':'Associação' };
+// MEI e Associação não entram na campanha do Simples: ficam em abas próprias, sem pendência nem confirmação
+const opcEspecial = l => l.ibs_cbs === 'MEI' || l.ibs_cbs === 'Associação';
+const OPC_ABAS = { aba_mei: 'MEI', aba_assoc: 'Associação' };
+function opcPassaFiltro(l) {
+  if (OPC_ABAS[opcFiltro]) return l.ibs_cbs === OPC_ABAS[opcFiltro];
+  if (opcEspecial(l)) return false;
+  return !opcFiltro || l.simples_status === opcFiltro;
+}
 const OPC_DEC_NOME = { 'A decidir':'A confirmar', 'Manter no Regular':'Confirmada', 'Cancelar opção':'Confirmada' };
 const OPC_ORDEM = ['deferida','pendencia','pendencia_cliente','solicitada','nao_iniciada','indeferida'];
 const OPC_STATUS_PADRAO = { nao_iniciada:'Não iniciada', solicitada:'Aguardando análise', pendencia:'Pendência aberta', pendencia_cliente:'Pendência enviada ao cliente', deferida:'Deferida', indeferida:'Indeferida' };
@@ -3022,24 +3030,29 @@ async function loadOpcoes() {
   const d = r.datas;
   document.getElementById('opc-datas').textContent = `Opção até ${fmtD(d.prazoOpcao)} · pendências até ${fmtD(d.limitePendencia)} (26 dias) · decisão ${fmtD(d.decisao)}`;
   document.getElementById('opc-avisos').innerHTML = opcAvisosHtml(r.alertas);
-  const cont = {}; OPC_ORDEM.forEach(k => cont[k] = 0); r.linhas.forEach(l => cont[l.simples_status] = (cont[l.simples_status]||0) + 1);
+  const simples = r.linhas.filter(l => !opcEspecial(l));
+  const nMei = r.linhas.filter(l => l.ibs_cbs === 'MEI').length, nAssoc = r.linhas.filter(l => l.ibs_cbs === 'Associação').length;
+  const cont = {}; OPC_ORDEM.forEach(k => cont[k] = 0); simples.forEach(l => cont[l.simples_status] = (cont[l.simples_status]||0) + 1);
   const dOp = diasP(d.prazoOpcao);
   const met = [['deferida','✅','Deferidas','ok'],['pendencia','⚠️','Pendência aberta','warn'],['pendencia_cliente','📨','Pendência c/ cliente','blue'],['solicitada','⏳','Aguardando análise',''],['nao_iniciada','🔴','A fazer','danger']];
   document.getElementById('opc-metrics').innerHTML =
     `<div class="metric"><span class="metric-icon">📅</span><div class="metric-label">Prazo da opção</div><div class="metric-val ${dOp<=5?'danger':''}">${dOp>=0?dOp+'d':'Encerrado'}</div></div>` +
     met.map(([k,ic,lb,cl]) => `<div class="metric" style="cursor:pointer;${opcFiltro===k?'outline:2px solid var(--gold)':''}" onclick="opcFiltro=opcFiltro==='${k}'?'':'${k}';renderOpcoes()"><span class="metric-icon">${ic}</span><div class="metric-label">${lb}</div><div class="metric-val ${cl}">${cont[k]||0}</div></div>`).join('');
   const cores = { deferida:'var(--ok)', pendencia:'var(--warn)', pendencia_cliente:'var(--info)', solicitada:'var(--text3)', nao_iniciada:'var(--danger)', indeferida:'#7f1d1d' };
-  document.getElementById('opc-bar').innerHTML = r.linhas.length ? OPC_ORDEM.map(k => `<i style="width:${(cont[k]||0)/r.linhas.length*100}%;background:${cores[k]}"></i>`).join('') : '';
-  document.getElementById('opc-filtros').innerHTML = `<button class="fb ${!opcFiltro?'active':''}" onclick="opcFiltro='';renderOpcoes()">Todos (${r.linhas.length})</button>` +
-    OPC_ORDEM.filter(k => cont[k]).map(k => `<button class="fb ${opcFiltro===k?'active':''}" onclick="opcFiltro='${k}';renderOpcoes()">${r.status[k]} (${cont[k]})</button>`).join('');
+  document.getElementById('opc-bar').innerHTML = simples.length ? OPC_ORDEM.map(k => `<i style="width:${(cont[k]||0)/simples.length*100}%;background:${cores[k]}"></i>`).join('') : '';
+  document.getElementById('opc-filtros').innerHTML = `<button class="fb ${!opcFiltro?'active':''}" onclick="opcFiltro='';renderOpcoes()">Todos do Simples (${simples.length})</button>` +
+    OPC_ORDEM.filter(k => cont[k]).map(k => `<button class="fb ${opcFiltro===k?'active':''}" onclick="opcFiltro='${k}';renderOpcoes()">${r.status[k]} (${cont[k]})</button>`).join('') +
+    (nMei ? `<button class="fb ${opcFiltro==='aba_mei'?'active':''}" style="margin-left:8px" onclick="opcFiltro='aba_mei';renderOpcoes()">MEI (${nMei})</button>` : '') +
+    (nAssoc ? `<button class="fb ${opcFiltro==='aba_assoc'?'active':''}" onclick="opcFiltro='aba_assoc';renderOpcoes()">Associação (${nAssoc})</button>` : '');
   renderPuroHibrido();
   renderOpcoes(true);
   carregarAvisosOpcoes();
 }
 
 // ---- PAINEL "PURO OU HÍBRIDO?" ----
-function contarPuroHibrido(linhas) {
-  const c = { total: linhas.length, puro: 0, hibrido: 0, falta: 0 };
+function contarPuroHibrido(todas) {
+  const linhas = todas.filter(l => !opcEspecial(l));
+  const c = { total: linhas.length, puro: 0, hibrido: 0, falta: 0, mei: todas.filter(l => l.ibs_cbs === 'MEI').length, assoc: todas.filter(l => l.ibs_cbs === 'Associação').length };
   linhas.forEach(l => { if (l.ibs_cbs === 'Dentro do Simples') c.puro++; else if (l.ibs_cbs === 'Regular') c.hibrido++; else c.falta++; });
   return c;
 }
@@ -3056,10 +3069,10 @@ function renderPuroHibrido() {
   card.style.display = '';
   const c = contarPuroHibrido(linhas);
   const fibs = document.getElementById('opc-fibs').value;
-  const pct = n => (n / c.total * 100).toFixed(1);
+  const pct = n => c.total ? (n / c.total * 100).toFixed(1) : 0;
   const decididos = c.puro + c.hibrido;
   document.getElementById('ph-nums').innerHTML = [
-    ['', 'Clientes na campanha', c.total, ''],
+    ['', 'Clientes do Simples', c.total, ''],
     ['falta', 'Faltam decidir', c.falta, 'A definir'],
     ['puro', 'Puro · CBS/IBS por dentro', c.puro, 'Dentro do Simples'],
     ['hib', 'Híbrido · CBS/IBS por fora', c.hibrido, 'Regular']
@@ -3067,13 +3080,15 @@ function renderPuroHibrido() {
   document.getElementById('ph-barra').innerHTML =
     `<i style="width:${pct(c.puro)}%;background:var(--ok)"></i><i style="width:${pct(c.hibrido)}%;background:var(--info)"></i><i style="width:${pct(c.falta)}%;background:var(--danger)"></i>`;
   document.querySelector('#ph-card .ph-sub').innerHTML =
-    `<b>${decididos} de ${c.total}</b> já decididos (${Math.round(decididos / c.total * 100)}%) · <b>Puro</b> = IBS/CBS dentro do DAS · <b>Híbrido</b> = IBS/CBS por fora (Regular)`;
-  const pend = linhas.filter(l => l.ibs_cbs !== 'Dentro do Simples' && l.ibs_cbs !== 'Regular');
+    `<b>${decididos} de ${c.total}</b> já decididos (${c.total ? Math.round(decididos / c.total * 100) : 0}%)` + (c.mei || c.assoc ? ` · fora da conta: ${[c.mei ? c.mei + ' MEI' : '', c.assoc ? c.assoc + ' associação(ões)' : ''].filter(Boolean).join(' e ')}` : '');
+  const pend = linhas.filter(l => l.ibs_cbs === 'A definir');
   document.getElementById('ph-lista').innerHTML = pend.length
     ? pend.map(l => `<div class="ph-item">
         <div class="nm" onclick="abrirOpcEdicao(${l.id})" style="cursor:pointer" title="Abrir detalhes">${escH(l.cliente_nome)}<small>${escH(l.cnpj) || 'sem CNPJ'}</small></div>
         <button class="ph-btn p" onclick="definirPuroHibrido(${l.id},'Dentro do Simples')">Puro</button>
         <button class="ph-btn h" onclick="definirPuroHibrido(${l.id},'Regular')">Híbrido</button>
+        <button class="ph-btn" style="color:var(--text3)" onclick="definirPuroHibrido(${l.id},'MEI')">MEI</button>
+        <button class="ph-btn" style="color:var(--text3)" onclick="definirPuroHibrido(${l.id},'Associação')">Associação</button>
       </div>`).join('')
     : '<div class="ph-ok">✓ Todos os clientes já têm decisão entre puro e híbrido.</div>';
 }
@@ -3093,7 +3108,7 @@ async function definirPuroHibrido(id, valor) {
   const l = opcDados.linhas.find(x => x.id === id);
   const r = await api('/api/opcoes/' + id, { method: 'PUT', body: JSON.stringify({ ibs_cbs: valor }) });
   if (!r || r.erro) { toast(r?.erro || 'Erro ao salvar', 'erro'); return; }
-  toast(`✓ ${l ? l.cliente_nome : 'Cliente'}: ${OPC_IBS_NOME[valor]}`);
+  toast(`✓ ${l ? l.cliente_nome : 'Cliente'}: ${OPC_IBS_NOME[valor]}${opcEspecial({ibs_cbs: valor}) ? ' (foi para a aba ' + valor + ')' : ''}`);
   loadOpcoes();
 }
 
@@ -3101,19 +3116,20 @@ function renderOpcoes(semRecarregarTopo) {
   if (!semRecarregarTopo) { loadOpcoesTopoSomente(); }
   const busca = (document.getElementById('opc-busca').value || '').toLowerCase();
   const fibs = document.getElementById('opc-fibs').value;
-  const linhas = opcDados.linhas.filter(l => (!opcFiltro || l.simples_status === opcFiltro) && (!fibs || l.ibs_cbs === fibs)
+  const linhas = opcDados.linhas.filter(l => opcPassaFiltro(l) && (!fibs || l.ibs_cbs === fibs)
     && (l.cliente_nome.toLowerCase().includes(busca) || (l.cnpj||'').includes(busca)));
   const tb = document.getElementById('opc-tbody');
   if (!opcDados.linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente na campanha ${OPC_ANO} ainda. Use “Trazer clientes do Simples”, “Vários de uma vez” ou “Adicionar à campanha”.</td></tr>`; return; }
   if (!linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente nesse filtro.</td></tr>`; return; }
   tb.innerHTML = linhas.map(l => {
     let prazo = '<span style="color:var(--text3)">—</span>';
-    if (l.prazo_pendencia) { const d = diasP(l.prazo_pendencia); prazo = `<span class="sb ${d<=5?'sat':'spe'}">${fmtD(l.prazo_pendencia).slice(0,5)} · ${d<0?'vencido':d===0?'hoje':d+'d'}</span>`; }
-    const dec = l.ibs_cbs !== 'A definir' ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}" style="cursor:pointer" title="Clique para ${l.decisao==='A decidir'?'marcar como confirmada':'voltar para a confirmar'}" onclick="alternarConfirmacao(${l.id})">${escH(OPC_DEC_NOME[l.decisao]||l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
-    return `<tr class="${l.simples_status==='nao_iniciada'?'opc-linha-urg':''}" style="cursor:pointer" onclick="abrirOpcEdicao(${l.id})">
+    const esp = opcEspecial(l);
+    if (l.prazo_pendencia && !esp) { const d = diasP(l.prazo_pendencia); prazo = `<span class="sb ${d<=5?'sat':'spe'}">${fmtD(l.prazo_pendencia).slice(0,5)} · ${d<0?'vencido':d===0?'hoje':d+'d'}</span>`; }
+    const dec = l.ibs_cbs !== 'A definir' && !esp ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}" style="cursor:pointer" title="Clique para ${l.decisao==='A decidir'?'marcar como confirmada':'voltar para a confirmar'}" onclick="event.stopPropagation();alternarConfirmacao(${l.id})">${escH(OPC_DEC_NOME[l.decisao]||l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
+    return `<tr class="${l.simples_status==='nao_iniciada'&&!esp?'opc-linha-urg':''}" style="cursor:pointer" onclick="abrirOpcEdicao(${l.id})">
       <td><div style="font-weight:600;color:var(--text)">${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+(cnpjNorm(l.cnpj).length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
-      <td><span class="sb ${OPC_COR[l.simples_status]||'spe'}"><span class="dot"></span>${opcDados.status[l.simples_status]||l.simples_status}</span></td>
-      <td style="max-width:220px">${escH(l.pendencia)||'<span style="color:var(--text3)">—</span>'}${l.pendencia_orgao?'<div style="font-size:11px;color:var(--text3)">'+escH(l.pendencia_orgao)+'</div>':''}</td>
+      <td>${esp ? '<span style="color:var(--text3);font-size:12px">Não se aplica</span>' : `<span class="sb ${OPC_COR[l.simples_status]||'spe'}"><span class="dot"></span>${opcDados.status[l.simples_status]||l.simples_status}</span>`}</td>
+      <td style="max-width:220px">${esp ? '<span style="color:var(--text3)">—</span>' : (escH(l.pendencia)||'<span style="color:var(--text3)">—</span>') + (l.pendencia_orgao?'<div style="font-size:11px;color:var(--text3)">'+escH(l.pendencia_orgao)+'</div>':'')}</td>
       <td>${prazo}</td>
       <td>${opcOpcaoHtml(l.ibs_cbs)}</td>
       <td>${dec}</td>
