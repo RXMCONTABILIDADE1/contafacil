@@ -53,11 +53,11 @@ function montarAlertas(linhas, ano) {
     alertas.push({ nivel: d <= 5 ? 'critico' : 'atencao', data: pz, dias: d, opcao_id: l.id,
       texto: `${l.cliente_nome}: regularizar pendência${l.pendencia ? ' (' + l.pendencia + ')' : ''}` });
   });
-  const regular = linhas.filter(l => l.ibs_cbs === 'Regular' && l.decisao === 'A decidir');
+  const aConfirmar = linhas.filter(l => l.ibs_cbs !== 'A definir' && l.decisao === 'A decidir');
   const dDec = diasAte(dc.decisao);
-  if (regular.length && dDec >= 0)
-    alertas.push({ nivel: dDec <= 10 ? 'critico' : 'info', data: dc.decisao, dias: dDec,
-      texto: `Decidir se ${regular.length} cliente(s) no híbrido continuam no híbrido ou voltam ao puro: ${regular.map(l => l.cliente_nome).join(', ')}` });
+  if (aConfirmar.length)
+    alertas.push({ nivel: dDec < 0 || dDec <= 10 ? 'critico' : 'info', data: dc.decisao, dias: dDec, tipo: 'confirmacao',
+      texto: `${aConfirmar.length} cliente(s) com a opção a confirmar: ${aConfirmar.map(l => l.cliente_nome).join(', ')}` });
   const semIbs = linhas.filter(l => l.ibs_cbs === 'A definir');
   if (semIbs.length)
     alertas.push({ nivel: 'atencao', data: dc.prazoOpcao, dias: dOp,
@@ -79,7 +79,7 @@ async function gerarNotificacoesOpcoes() {
     const linhas = await listarCampanha(ano);
     if (!linhas.length) continue;
     for (const a of montarAlertas(linhas, ano)) {
-      const marcos = a.texto.startsWith('Decidir') ? [10, 5, 1, 0] : [5, 1, 0];
+      const marcos = a.tipo === 'confirmacao' ? [10, 5, 1, 0] : [5, 1, 0];
       if (!marcos.includes(a.dias)) continue;
       const titulo = `Opções ${ano}: ${a.dias === 0 ? 'vence HOJE' : 'faltam ' + a.dias + ' dia(s)'}`;
       const ja = await get(`SELECT id FROM notificacoes WHERE titulo=? AND mensagem=? AND criado_em::date = CURRENT_DATE`, [titulo, a.texto]);

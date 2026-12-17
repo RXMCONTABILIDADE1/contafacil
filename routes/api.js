@@ -723,11 +723,11 @@ router.get('/clientes/:id/notas', async (req, res) => {
 const OPC_CAMPOS = {
   simples_status: v => opc.STATUS[v] || v,
   ibs_cbs: v => ({ 'Regular':'Híbrido', 'Dentro do Simples':'Puro', 'A definir':'Falta decidir' }[v] || v),
-  decisao: v => ({ 'A decidir':'A confirmar', 'Manter no Regular':'Mantém híbrido', 'Cancelar opção':'Volta ao puro' }[v] || v),
+  decisao: v => ({ 'A decidir':'A confirmar', 'Manter no Regular':'Confirmada', 'Cancelar opção':'Confirmada' }[v] || v),
   pendencia: v => v || '(sem pendência)', pendencia_orgao: v => v || '—',
   protocolo: v => v || '—', incluido_em: v => String(v).split('T')[0]
 };
-const OPC_ROTULO = { simples_status:'Opção Simples', ibs_cbs:'Puro/híbrido', decisao:'Confirmação 20/11', pendencia:'Pendência', pendencia_orgao:'Órgão', protocolo:'Protocolo', incluido_em:'Data de inclusão' };
+const OPC_ROTULO = { simples_status:'Opção Simples', ibs_cbs:'Opção', decisao:'Confirmação', pendencia:'Pendência', pendencia_orgao:'Órgão', protocolo:'Protocolo', incluido_em:'Data de inclusão' };
 
 async function histOpcao(opcaoId, descricao) {
   await run('INSERT INTO opcoes_historico (opcao_id, descricao) VALUES (?,?) RETURNING id', [opcaoId, descricao]);
