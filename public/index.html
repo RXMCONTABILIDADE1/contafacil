@@ -651,6 +651,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
               <div style="display:flex;gap:8px;align-items:center">
                 <input class="fi" type="text" id="busca-cliente" placeholder="🔍 Nome, CNPJ ou nº..." oninput="filtrarClientes()" style="width:200px;padding:7px 12px">
                 <button class="btn btn-sec btn-sm" onclick="imprimirClientes()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
+                <button class="btn btn-sec btn-sm" onclick="relatorioEmpresas(allClientes)" title="Uma ficha de acompanhamento por empresa, uma por página">📄 Fichas de todas (PDF)</button>
                 <button class="btn btn-sec btn-sm" onclick="abrirImport()" title="Cadastrar vários clientes de uma planilha CSV">⬆ Importar CSV</button>
                 <button class="btn btn-gold" onclick="openModal('client')">+ Novo cliente</button>
               </div>
@@ -675,7 +676,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
             <button class="btn btn-sec btn-sm" onclick="voltarListaClientes()">← Voltar</button>
             <span style="font-size:16px;font-weight:700;color:var(--text)" id="detalhe-nome-titulo"></span>
-            <button class="btn btn-sec btn-sm" onclick="editarCliente()" style="margin-left:auto">✏️ Editar</button>
+            <button class="btn btn-sec btn-sm" onclick="relatorioEmpresas([clienteAtual])" style="margin-left:auto" title="Ficha de acompanhamento para imprimir ou salvar em PDF">📄 Relatório PDF</button>
+            <button class="btn btn-sec btn-sm" onclick="editarCliente()">✏️ Editar</button>
           </div>
           <div class="card" style="margin-bottom:16px">
             <div class="card-header">
@@ -3038,6 +3040,90 @@ ${resumo.length ? `<div class="resumo">${resumo.map(r => `<span>${escH(r[0])}: <
   w.document.close();
 }
 
+// ===== FICHA DE ACOMPANHAMENTO POR EMPRESA (PDF pelo navegador) =====
+async function relatorioEmpresas(lista) {
+  lista = (lista || []).filter(Boolean);
+  if (!lista.length) { toast('Nenhuma empresa para o relatório', 'erro'); return; }
+  const w = window.open('', '_blank');
+  if (!w) { toast('O navegador bloqueou a janela do relatório. Permita pop-ups para este site.', 'erro'); return; }
+  w.document.write('<p style="font-family:sans-serif;padding:20px">Montando o relatório…</p>');
+  const [tarefas, opc] = await Promise.all([api('/api/tarefas'), api('/api/opcoes?ano=' + OPC_ANO)]);
+  const porCli = {}; (tarefas || []).forEach(t => (porCli[t.cliente_id] = porCli[t.cliente_id] || []).push(t));
+  const opcPorCli = {}; ((opc && opc.linhas) || []).forEach(l => opcPorCli[l.cliente_id] = l);
+  const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  const e = escH, sim = v => Number(v) ? 'Sim' : 'Não';
+  const docSst = (c, d) => {
+    if (!Number(c[d])) return '<span class="tag">Não tem</span>';
+    const val = c[d + '_validade'] ? String(c[d + '_validade']).slice(0, 10) : '';
+    if (!val) return '<span class="tag at">Sem validade</span>';
+    const dias = diasP(val);
+    return `<span class="tag ${dias < 0 ? 've' : dias <= 30 ? 'at' : 'ok'}">${dias < 0 ? 'Vencido em' : 'Válido até'} ${fmtD(val)}</span>`;
+  };
+  const pagina = c => {
+    const ts = (porCli[c.id] || []).slice().sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+    const abertas = ts.filter(t => t.status !== 'Concluído');
+    const comp = competenciaAtualTexto();
+    const feitasComp = ts.filter(t => t.status === 'Concluído' && t.competencia === comp);
+    const o = opcPorCli[c.id];
+    const linhaT = t => `<tr><td>${e(t.nome)}</td><td class="n">${e(t.competencia || '—')}</td><td class="n">${relData(t.vencimento)}</td><td>${e(t.status)}</td><td>${e(t.responsavel || '')}</td><td class="ck">☐</td></tr>`;
+    return `<section class="pg">
+      <header><img src="${location.origin}/logo-rxm.png" alt="RXM Contabilidade"><div class="tt"><h1>${e(c.nome)}</h1>
+        <div class="sub">Nº ${relNum(c.codigo)} · ${e(c.cnpj || 'Sem CNPJ')} · ${e(c.regime || '—')}</div></div>
+        <div class="meta">Ficha de acompanhamento<br>Emitida em ${agora}</div></header>
+      <div class="grade">
+        <div><b>Segmento</b>${e(c.segmento || '—')}</div><div><b>Responsável</b>${e(c.responsavel || '—')}</div>
+        <div><b>E-mail</b>${e(c.email || '—')}</div><div><b>WhatsApp</b>${e(c.whatsapp || '—')}</div>
+      </div>
+      <h2>Situação</h2>
+      <div class="grade">
+        <div><b>Tem funcionário</b>${sim(c.tem_folha)}</div>
+        <div><b>PGR</b>${docSst(c, 'pgr')}</div><div><b>PCMSO</b>${docSst(c, 'pcmso')}</div><div><b>ASO</b>${docSst(c, 'aso')}</div>
+        ${Number(c.elevador) ? `<div><b>Empresa de elevadores</b>Sim</div><div><b>Seguro de vida</b>${sim(c.seguro_vida)}</div><div><b>Comprovante Atlas</b>${sim(c.comprovante_atlas)}</div>` : ''}
+        ${o ? `<div><b>Opção ${OPC_ANO}</b>${e((OPC_IBS_NOME[o.ibs_cbs] || o.ibs_cbs))}${opcEspecial(o) || o.ibs_cbs === 'A definir' ? '' : ' · ' + e(OPC_DEC_NOME[o.decisao] || o.decisao)}</div>` : ''}
+      </div>
+      <h2>Obrigações em aberto <span>(${abertas.length})</span></h2>
+      <table><thead><tr><th>Obrigação</th><th style="width:80px">Comp.</th><th style="width:84px">Vencimento</th><th style="width:96px">Status</th><th style="width:110px">Responsável</th><th style="width:60px">Feito</th></tr></thead>
+        <tbody>${abertas.length ? abertas.map(linhaT).join('') : '<tr><td colspan="6">Nenhuma obrigação em aberto.</td></tr>'}</tbody></table>
+      ${feitasComp.length ? `<h2>Concluídas na competência ${e(comp)} <span>(${feitasComp.length})</span></h2><p class="feitas">${feitasComp.map(t => e(t.nome)).join(' · ')}</p>` : ''}
+      <h2>Anotações</h2><div class="linhas">${'<i></i>'.repeat(6)}</div>
+      <footer><div>Conferido por</div><div>Data: ____/____/________</div></footer>
+    </section>`;
+  };
+  w.document.open();
+  w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${lista.length === 1 ? 'Ficha · ' + e(lista[0].nome) : 'Fichas de acompanhamento (' + lista.length + ')'}</title>
+<style>
+  @page { size: A4; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; color: #111a3d; margin: 0; padding: 16px; font-size: 11px; }
+  .pg { page-break-after: always; } .pg:last-child { page-break-after: auto; }
+  header { display: flex; align-items: center; gap: 14px; border-bottom: 2px solid #001483; padding-bottom: 8px; margin-bottom: 10px; }
+  header img { height: 44px; } .tt { flex: 1; } h1 { font-size: 16px; margin: 0; } .sub { color: #4b5368; margin-top: 2px; }
+  .meta { text-align: right; color: #4b5368; white-space: nowrap; }
+  h2 { font-size: 12px; margin: 14px 0 6px; color: #001483; } h2 span { color: #6c7282; font-weight: 400; }
+  .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 14px; }
+  .grade div { border: 1px solid #dde1ec; border-radius: 6px; padding: 6px 8px; } .grade b { display: block; font-size: 9px; color: #6c7282; text-transform: uppercase; margin-bottom: 2px; }
+  .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; background: #eef0f5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .tag.ok { background: #dcfce7; color: #166534; } .tag.at { background: #fef3c7; color: #92400e; } .tag.ve { background: #fee2e2; color: #991b1b; }
+  table { width: 100%; border-collapse: collapse; }
+  th { background: #001483; color: #fff; text-align: left; padding: 5px 6px; font-size: 9px; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  td { padding: 5px 6px; border-bottom: 1px solid #dde1ec; } td.n { white-space: nowrap; } td.ck { text-align: center; font-size: 14px; }
+  tr { page-break-inside: avoid; } .feitas { margin: 0; color: #4b5368; }
+  .linhas i { display: block; border-bottom: 1px solid #c3c8d6; height: 22px; }
+  footer { margin-top: 22px; display: flex; gap: 40px; color: #4b5368; } footer div { flex: 1; border-top: 1px solid #8a91a5; padding-top: 4px; }
+  .barra { background: #e8ecfb; border: 1px solid #b9c4f5; padding: 8px 12px; margin-bottom: 12px; border-radius: 8px; display: flex; gap: 10px; align-items: center; }
+  .barra button { background: #001483; color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
+  @media print { .barra { display: none; } body { padding: 0; } }
+</style></head><body>
+<div class="barra"><button onclick="window.print()">🖨 Imprimir / Salvar PDF</button><span>Para guardar o arquivo, escolha "Salvar como PDF" em Destino.${lista.length > 1 ? ' Uma empresa por página (' + lista.length + ').' : ''}</span></div>
+${lista.map(pagina).join('')}
+<script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 500); });<\/script>
+</body></html>`);
+  w.document.close();
+}
+function competenciaAtualTexto() {
+  const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
+  return String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
 function imprimirClientes() {
   const busca = (document.getElementById('busca-cliente')?.value || '').trim();
   let l = allClientes;
