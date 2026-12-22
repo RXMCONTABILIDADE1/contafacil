@@ -70,7 +70,7 @@ router.get('/documentos/:id/protocolo', async (req, res) => {
   try {
     const id = idOk(req.params.id); if (!id) return res.status(400).json({ erro: 'Documento inválido' });
     const doc = await get(`SELECT d.id, d.nome, d.descricao, d.competencia, d.tamanho, d.publicado_em,
-        d.visualizado_em, d.confirmado_em, d.confirmado_ip, d.confirmado_ua, c.nome AS cliente_nome, c.cnpj AS cliente_cnpj
+        d.visualizado_em, d.confirmado_em, d.confirmado_ip, d.confirmado_ua, c.nome AS cliente_nome, c.codigo AS cliente_codigo, c.cnpj AS cliente_cnpj
       FROM documentos d JOIN clientes c ON c.id = d.cliente_id WHERE d.id=?`, [id]);
     if (!doc) return res.status(404).json({ erro: 'Documento não encontrado' });
     const log = await all('SELECT acao, ip, criado_em FROM documentos_log WHERE documento_id=? ORDER BY id', [id]);
@@ -119,13 +119,13 @@ router.delete('/clientes/:id/portal', async (req, res) => {
 // CENTRAL DE ALERTAS (documentos)
 router.get('/alertas/documentos', async (req, res) => {
   try {
-    const nao_vistos = await all(`SELECT d.id, d.nome, d.publicado_em, c.id AS cliente_id, c.nome AS cliente_nome
+    const nao_vistos = await all(`SELECT d.id, d.nome, d.publicado_em, c.id AS cliente_id, c.nome AS cliente_nome, c.codigo AS cliente_codigo
       FROM documentos d JOIN clientes c ON c.id=d.cliente_id AND c.ativo=1
       WHERE d.visualizado_em IS NULL ORDER BY d.publicado_em ASC LIMIT 15`);
-    const sem_confirmar = await all(`SELECT d.id, d.nome, d.publicado_em, d.visualizado_em, c.id AS cliente_id, c.nome AS cliente_nome
+    const sem_confirmar = await all(`SELECT d.id, d.nome, d.publicado_em, d.visualizado_em, c.id AS cliente_id, c.nome AS cliente_nome, c.codigo AS cliente_codigo
       FROM documentos d JOIN clientes c ON c.id=d.cliente_id AND c.ativo=1
       WHERE d.visualizado_em IS NOT NULL AND d.confirmado_em IS NULL ORDER BY d.publicado_em ASC LIMIT 15`);
-    const confirmados = await all(`SELECT d.id, d.nome, d.confirmado_em, c.nome AS cliente_nome
+    const confirmados = await all(`SELECT d.id, d.nome, d.confirmado_em, c.nome AS cliente_nome, c.codigo AS cliente_codigo
       FROM documentos d JOIN clientes c ON c.id=d.cliente_id AND c.ativo=1
       WHERE d.confirmado_em IS NOT NULL ORDER BY d.confirmado_em DESC LIMIT 5`);
     res.json({ nao_vistos, sem_confirmar, confirmados });

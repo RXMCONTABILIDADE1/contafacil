@@ -68,7 +68,7 @@ function montarAlertas(todas, ano) {
 }
 
 async function listarCampanha(ano) {
-  return all(`SELECT o.*, to_char(o.incluido_em,'YYYY-MM-DD') AS incluido_em, c.nome AS cliente_nome, c.cnpj, c.pre_cadastro
+  return all(`SELECT o.*, to_char(o.incluido_em,'YYYY-MM-DD') AS incluido_em, c.nome AS cliente_nome, c.codigo AS cliente_codigo, c.regime AS cliente_regime, c.cnpj, c.pre_cadastro
               FROM opcoes_regime o JOIN clientes c ON c.id = o.cliente_id
               WHERE o.ano = ? AND c.ativo = 1 ORDER BY c.nome`, [ano]);
 }

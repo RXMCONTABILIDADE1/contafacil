@@ -202,7 +202,7 @@ router.get('/', async (req, res) => {
       FROM clientes c LEFT JOIN monitor_fiscal m ON m.cliente_id = c.id
       WHERE c.ativo = 1 ORDER BY c.nome`);
     const corte = new Date(Date.now() - 90 * 24 * 3600 * 1000);
-    const mudancas = await all(`SELECT mm.id, mm.cliente_id, mm.tipo, mm.descricao, mm.grave, mm.detectado_em, c.nome AS cliente_nome
+    const mudancas = await all(`SELECT mm.id, mm.cliente_id, mm.tipo, mm.descricao, mm.grave, mm.detectado_em, c.nome AS cliente_nome, c.codigo AS cliente_codigo
       FROM monitor_fiscal_mudancas mm JOIN clientes c ON c.id = mm.cliente_id
       WHERE mm.detectado_em > ? ORDER BY mm.detectado_em DESC LIMIT 100`, [corte]);
     res.json({ clientes, mudancas });

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculadora simples 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--ink:#111a3d;--mut:#5b6380;--line:#dde1ec;--ac:#001483;--acs:#e8ecfb;--ok:#14895f;--oks:#dcf5ea}
+:root[data-theme=dark]{--bg:#0f1116;--card:#191c24;--ink:#eceef4;--mut:#a3a9b8;--line:#262a35;--ac:#4f6bff;--acs:rgba(79,107,255,.14);--ok:#2ec4a0;--oks:rgba(46,196,160,.14);color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,'Segoe UI',system-ui,sans-serif;padding:18px}
+h1{font:700 22px/1.2 'Space Grotesk',Inter,sans-serif;margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:0 0 16px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600}
+label small{font-weight:400;color:var(--mut)}
+input,select{font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);width:100%}
+input:focus,select:focus{outline:2px solid var(--ac);outline-offset:1px}
+.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:700px){.res{grid-template-columns:1fr}}
+.op{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:4px;align-content:start}
+.op.best{border:2px solid var(--ok);background:var(--oks)}
+.op.off{opacity:.45}
+.op .tag{font-size:11px;font-weight:700;color:var(--ok);min-height:16px}
+.op .nm{font-weight:700;font-size:15px}
+.op .ds{font-size:12px;color:var(--mut)}
+.op .v{font:700 28px/1.1 'Space Grotesk',Inter,sans-serif;margin-top:6px}
+.op .p{font-size:13px;color:var(--mut)}
+.concl{margin-top:14px;background:var(--acs);border-radius:12px;padding:12px 14px;font-size:14px}
+details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;font-size:13px}
+summary{cursor:pointer;font-weight:600}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+td{padding:5px 0;border-bottom:1px solid var(--line)} td:last-child{text-align:right;white-space:nowrap}
+.nota{font-size:12px;color:var(--mut);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Quanto o cliente paga em 2027?</h1>
+<p class="sub">Preencha 4 campos e veja qual regime sai mais barato: Simples puro, Simples híbrido ou Lucro Presumido.</p>
+<div class="form">
+  <label>Faturamento do mês (R$)<input id="r" type="number" min="0" step="100" value="50000" inputmode="decimal"></label>
+  <label>Faturamento dos últimos 12 meses (R$)<input id="rb" type="number" min="0" step="1000" placeholder="12 × o mês" inputmode="decimal"><small>Em branco: usa 12 vezes o mês</small></label>
+  <label>O que a empresa faz?
+    <select id="at">
+      <option value="servico">Presta serviço</option>
+      <option value="comercio">Vende mercadoria (comércio)</option>
+      <option value="industria">Fabrica (indústria)</option>
+    </select></label>
+  <label>Folha de pagamento do mês (R$)<input id="fo" type="number" min="0" step="100" value="0" inputmode="decimal"><small>Salários. 0 se não tem funcionário</small></label>
+</div>
+<div class="res" id="res"></div>
+<div class="concl" id="concl"></div>
+<details><summary>Ver a conta de cada regime</summary><div id="det"></div></details>
+<p class="nota">Estimativa mensal com CBS 10,4% + IBS 0,1% de 2027 (Resolução do Senado nº 61/2026). Serviço no Anexo III do Simples e ISS de 5%; comércio no Anexo I e indústria no Anexo II, com ICMS efetivo de 3% no Presumido. Presumido: IRPJ 15% (+10% acima de R$ 20 mil de base), CSLL 9% e INSS patronal de 27,8% sobre a folha. Não considera créditos de compras, fator R nem regras específicas do cliente. Para o cálculo detalhado, use a calculadora completa.</p>
+<script>
+{
+try{const t=parent.document.documentElement.getAttribute('data-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
+const SN_LIM=[180000,360000,720000,1800000,3600000,4800000];
+const SN={
+  I:  {n:[4,7.3,9.5,10.7,14.3,19],     d:[0,5940,13860,22500,87300,378000], pc:[15.5,15.5,15.5,15.5,15.5,34.4]},
+  II: {n:[4.5,7.8,10,11.2,14.7,30],    d:[0,5940,13860,22500,85500,720000], pc:[14,14,14,14,14,25.5]},
+  III:{n:[6,11.2,13.5,16,21,33],       d:[0,9360,17640,35640,125640,648000],pc:[15.6,17.1,16.6,16.6,15.6,19.5]},
+  IV: {n:[4.5,9,10.2,14,22,33],        d:[0,8100,12420,39780,183780,828000],pc:[21.5,25,24,23,22,25]},
+  V:  {n:[15.5,18,19.5,20.5,23,30.5],  d:[0,4500,9900,17100,62100,540000], pc:[17.15,17.15,18.15,19.15,17.15,20]}
+};
+const $=id=>document.getElementById(id), num=id=>Math.max(0,parseFloat($(id).value)||0);
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}), pc=v=>(v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+const esc=t=>String(t).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+const ALIQ=0.104+0.001;
+function calc(){
+  const r=num('r'), rb=num('rb')||r*12, at=$('at').value, fo=num('fo');
+  const anexo=at==='comercio'?'I':at==='industria'?'II':'III';
+  const a=SN[anexo]; let f=SN_LIM.findIndex(l=>rb<=l); if(f<0) f=5;
+  const ef=rb>0?Math.max(0,((rb*a.n[f]/100)-a.d[f])/rb):a.n[0]/100, pcs=a.pc[f]/100;
+  const fora=rb>4800000;
+  const das=r*ef;
+  const puro={t:das, l:[['DAS ('+pc(ef)+')',das]]};
+  const dasSem=das*(1-pcs), cbs=r*ALIQ;
+  const hib={t:dasSem+cbs, l:[['DAS sem PIS/Cofins',dasSem],['CBS + IBS por fora ('+pc(ALIQ)+')',cbs]]};
+  const loc=r*(at==='servico'?0.05:0.03);
+  const pI=at==='servico'?0.32:0.08, pC=at==='servico'?0.32:0.12, aj=rb>5000000?1+0.1*(rb-5000000)/rb:1;
+  const bI=r*pI*aj, ir=bI*0.15+Math.max(0,bI-20000)*0.10, cs=r*pC*aj*0.09, cbsP=(r-loc)*ALIQ, inss=fo*0.278;
+  const pres={t:cbsP+loc+ir+cs+inss, l:[['CBS + IBS ('+pc(ALIQ)+')',cbsP],[at==='servico'?'ISS (5%)':'ICMS (3%)',loc],['IRPJ',ir],['CSLL',cs],['INSS sobre a folha',inss]]};
+  const ops=[['Simples puro','CBS/IBS por dentro do DAS',puro,fora],['Simples híbrido','CBS/IBS por fora',hib,fora],['Lucro Presumido','',pres,false]];
+  const val=ops.filter(o=>!o[3]); const best=val.reduce((m,o)=>o[2].t<m[2].t?o:m,val[0]);
+  $('res').innerHTML=ops.map(([n,d,o,off])=>`<div class="op ${off?'off':o===best[2]?'best':''}"><span class="tag">${off?'Passa do limite do Simples':o===best[2]?'✓ Mais barato':''}</span><span class="nm">${n}</span><span class="ds">${d||'&nbsp;'}</span><span class="v">${brl(o.t)}</span><span class="p">${r?pc(o.t/r)+' do faturamento':''}</span></div>`).join('');
+  const dif=val.filter(o=>o!==best).map(o=>`${o[0]} custa <b>${brl(o[2].t-best[2].t)}</b> a mais por mês`).join(' e ');
+  $('concl').innerHTML=r?`<b>${best[0]}</b> é o mais barato para esse cliente.${dif?' '+dif+'.':''} Se ele vende muito para empresas, o <b>híbrido</b> pode valer a pena mesmo custando mais, porque o cliente dele aproveita o crédito da CBS.`:'Informe o faturamento do mês.';
+  $('det').innerHTML=ops.map(([n,,o,off])=>off?'':`<table><tr><td colspan="2"><b>${n}</b></td></tr>${o.l.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${brl(b)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${brl(o.t)}</b></td></tr></table>`).join('');
+}
+['r','rb','at','fo'].forEach(id=>$(id).addEventListener('input',calc));
+calc();
+}
+</script>
+</body>
+</html>

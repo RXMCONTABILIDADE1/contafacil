@@ -28,7 +28,7 @@ function competenciaAtual() {
 router.get('/tarefas', async (req, res) => {
   try {
     const { regime, status } = req.query;
-    let sql = `SELECT t.*, c.nome as cliente_nome FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id WHERE 1=1`;
+    let sql = `SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id WHERE 1=1`;
     const params = [];
     if (regime && regime !== 'todos') { sql += ' AND t.regime=?'; params.push(regime); }
     if (status && status !== 'todos') { sql += ' AND t.status=?'; params.push(status); }
@@ -40,7 +40,7 @@ router.get('/tarefas', async (req, res) => {
 router.get('/tarefas/urgentes', async (req, res) => {
   try {
     const limite = new Date(); limite.setDate(limite.getDate()+7);
-    const rows = await all(`SELECT t.*, c.nome as cliente_nome FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id WHERE t.status!='Concluído' AND (t.vencimento<=? OR t.status='Em atraso') ORDER BY t.vencimento ASC LIMIT 20`, [limite.toISOString().split('T')[0]]);
+    const rows = await all(`SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id WHERE t.status!='Concluído' AND (t.vencimento<=? OR t.status='Em atraso') ORDER BY t.vencimento ASC LIMIT 20`, [limite.toISOString().split('T')[0]]);
     res.json(rows);
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
@@ -139,13 +139,13 @@ const CCT_CAMPOS = ['categoria','sindicato_laboral','sindicato_laboral_cnpj','si
   'vigencia_inicio','vigencia_fim','data_base','piso','reajuste','link','observacoes','cnae','cnae_descricao','municipio','uf'];
 
 async function cctLinha(clienteId) {
-  return get(`SELECT k.*, c.id AS cliente_id, c.nome, c.cnpj, c.uf AS cliente_uf
+  return get(`SELECT k.*, c.id AS cliente_id, c.nome, c.codigo, c.regime, c.cnpj, c.uf AS cliente_uf
     FROM clientes c LEFT JOIN cct_clientes k ON k.cliente_id = c.id WHERE c.id = ?`, [clienteId]);
 }
 
 router.get('/cct', async (req, res) => {
   try {
-    const rows = await all(`SELECT k.*, c.id AS cliente_id, c.nome, c.cnpj, c.uf AS cliente_uf,
+    const rows = await all(`SELECT k.*, c.id AS cliente_id, c.nome, c.codigo, c.regime, c.cnpj, c.uf AS cliente_uf,
         EXISTS(SELECT 1 FROM tarefas t WHERE t.cliente_id = c.id AND t.nome IN ('e-Social','Folha de Pagamento')) AS tem_folha
       FROM clientes c LEFT JOIN cct_clientes k ON k.cliente_id = c.id
       WHERE c.ativo = 1 AND (k.id IS NOT NULL OR c.tem_folha = 1 OR EXISTS(SELECT 1 FROM tarefas t WHERE t.cliente_id = c.id AND t.nome IN ('e-Social','Folha de Pagamento')))
@@ -377,7 +377,7 @@ router.get('/agenda', async (req, res) => {
 
     // Buscar itens da agenda do dia
     const itens = await all(`
-      SELECT a.*, COALESCE(c.nome, a.cliente_avulso) as cliente_nome, to_char(a.prazo,'YYYY-MM-DD') as prazo
+      SELECT a.*, COALESCE(c.nome, a.cliente_avulso) as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime, to_char(a.prazo,'YYYY-MM-DD') as prazo
       FROM agenda a
       LEFT JOIN clientes c ON a.cliente_id = c.id
       WHERE a.data = ?
@@ -386,7 +386,7 @@ router.get('/agenda', async (req, res) => {
 
     // Buscar tarefas que vencem hoje e não estão na agenda
     const tarefasHoje = await all(`
-      SELECT t.*, c.nome as cliente_nome
+      SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime
       FROM tarefas t
       LEFT JOIN clientes c ON t.cliente_id = c.id
       WHERE t.vencimento = ? AND t.status != 'Concluído'
@@ -395,7 +395,7 @@ router.get('/agenda', async (req, res) => {
 
     // Mover itens não concluídos de dias anteriores para hoje
     const atrasados = await all(`
-      SELECT a.*, COALESCE(c.nome, a.cliente_avulso) as cliente_nome, to_char(a.prazo,'YYYY-MM-DD') as prazo
+      SELECT a.*, COALESCE(c.nome, a.cliente_avulso) as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime, to_char(a.prazo,'YYYY-MM-DD') as prazo
       FROM agenda a
       LEFT JOIN clientes c ON a.cliente_id = c.id
       WHERE a.data < ? AND a.concluido = 0
@@ -491,7 +491,7 @@ router.get('/financeiro', async (req, res) => {
   try {
     const mes = req.query.mes || new Date().toISOString().slice(0,7);
     const rows = await all(`
-      SELECT c.id as cliente_id, c.nome, c.regime, c.honorario,
+      SELECT c.id as cliente_id, c.nome, c.codigo, c.regime, c.honorario,
         f.id as fin_id, f.status as fin_status, f.valor as fin_valor, f.data_pagamento, f.observacao
       FROM clientes c
       LEFT JOIN financeiro f ON f.cliente_id=c.id AND f.mes_referencia=?

@@ -378,6 +378,10 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
 .metric.click:hover{transform:translateY(-2px);border-color:var(--navy);box-shadow:0 0 0 1px var(--navy),0 8px 24px rgba(79,107,255,.18)}
 .metric-val{font-size:32px;font-weight:600;letter-spacing:-1px}
 .metric-label{font-size:12px}
+/* nº + tributação */
+.cli-cel{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.cli-nm{font-weight:600;color:var(--text)}
+.reg-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
 /* listas do dashboard */
 .dl{display:flex;align-items:center;gap:10px;padding:10px 18px;border-top:1px solid var(--border);font-size:13px;cursor:pointer}
 .dl:hover{background:rgba(127,127,127,.06)}
@@ -586,7 +590,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
             <div class="card-header">
               <span class="card-title">Selecione uma empresa</span>
               <div style="display:flex;gap:8px;align-items:center">
-                <input class="fi" type="text" id="busca-empresa-tarefas" placeholder="🔍 Buscar empresa..." oninput="filtrarEmpresasTarefas()" style="width:220px;padding:7px 12px">
+                <input class="fi" type="text" id="busca-empresa-tarefas" placeholder="🔍 Nome, CNPJ ou nº..." oninput="filtrarEmpresasTarefas()" style="width:220px;padding:7px 12px">
+                <span id="reg-tarefas-box"></span>
                 <button class="btn btn-sec btn-sm" onclick="imprimirTarefasGeral()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
               </div>
             </div>
@@ -761,6 +766,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
             <span class="card-title">Controle de honorários</span>
             <div style="display:flex;gap:8px;align-items:center">
               <input type="month" class="fi" id="fin-mes" style="width:170px" onchange="loadFinanceiro()">
+              <input class="fi" type="text" id="fin-busca" placeholder="🔍 Nome ou nº..." oninput="loadFinanceiro(true)" style="width:170px;padding:7px 12px">
+              <span id="reg-fin-box"></span>
               <button class="btn btn-gold btn-sm" onclick="gerarMes()">+ Gerar mês</button>
               <button class="btn btn-sec btn-sm" onclick="imprimirFinanceiro()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
               <button class="btn btn-sec btn-sm" onclick="bloquearFinanceiro()" title="Trancar o financeiro agora">🔒 Bloquear</button>
@@ -807,8 +814,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
             • <strong>Vende principalmente pra outras empresas fora do Simples (B2B)?</strong> Vale considerar o híbrido — no Simples normal, o comprador só aproveita um crédito parcial (o que pode fazer ele preferir outro fornecedor que dê crédito cheio). No híbrido, o cliente perde um pouco da simplicidade do Simples, mas o comprador aproveita o crédito integral do IBS/CBS.<br>
             <span style="color:var(--text3)">Essa é uma orientação geral — a decisão final depende do perfil de cada cliente. Não substitui análise específica.</span>
           </div>
-          <div class="card-title" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Calculadora CBS 2027 — Presumido, Real e Simples · por dentro e por fora <a class="btn btn-sec btn-sm" href="/calculadora-cbs.html" target="_blank" rel="noopener">Abrir em tela cheia ↗</a></div>
-          <iframe src="/calculadora-cbs.html" title="Calculadora CBS 2027" loading="lazy" style="width:100%;height:1500px;border:1px solid var(--border,#ddd);border-radius:8px;margin-bottom:28px;background:transparent"></iframe>
+          <div class="card-title" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Calculadora 2027 — qual regime sai mais barato <a class="btn btn-sec btn-sm" href="/calculadora-cbs.html" target="_blank" rel="noopener" title="Versão com todos os detalhes: compras, créditos, Lucro Real, por dentro e por fora">Calculadora completa ↗</a></div>
+          <iframe src="/calculadora-simples.html" title="Calculadora simples 2027" loading="lazy" style="width:100%;height:760px;border:1px solid var(--border,#ddd);border-radius:16px;margin-bottom:28px;background:transparent"></iframe>
           <div class="card-title" style="margin-bottom:16px">Simples: DAS normal vs. Híbrido (por cliente)</div>
           <div class="fg"><label class="fl">Cliente (opcional)</label>
             <select class="fi" id="rf-cliente" onchange="selecionarClienteReforma()"><option value="">— Nenhum, calcular avulso —</option></select>
@@ -882,7 +889,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
           <div class="card-header">
             <div class="filters" id="opc-filtros"></div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <input class="fi" type="text" id="opc-busca" placeholder="🔍 Buscar cliente..." oninput="renderOpcoes()" style="width:180px;padding:7px 12px">
+              <input class="fi" type="text" id="opc-busca" placeholder="🔍 Nome, CNPJ ou nº..." oninput="renderOpcoes()" style="width:180px;padding:7px 12px">
               <select class="fi" id="opc-fibs" onchange="renderPuroHibrido();renderOpcoes()" style="width:150px;padding:7px 10px"><option value="">Opção: todas</option><option value="Dentro do Simples">Puro · CBS/IBS por dentro</option><option value="Regular">Híbrido · CBS/IBS por fora</option><option value="A definir">Falta decidir</option></select>
               <button class="btn btn-sec btn-sm" onclick="importarSimplesOpcoes()" title="Inclui todos os clientes do Simples que ainda não estão na lista">⤵ Trazer clientes do Simples</button>
               <button class="btn btn-sec btn-sm" onclick="abrirOpcLote()">+ Vários de uma vez</button>
@@ -906,7 +913,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
           <div class="card-header">
             <div class="filters" id="cct-filtros"></div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <input class="fi" type="text" id="cct-busca" placeholder="🔍 Buscar cliente..." oninput="renderCct()" style="width:180px;padding:7px 12px">
+              <input class="fi" type="text" id="cct-busca" placeholder="🔍 Nome, CNPJ ou nº..." oninput="renderCct()" style="width:180px;padding:7px 12px">
+              <span id="reg-cct-box"></span>
               <select class="fi" id="cct-add" onchange="incluirCct(this)" style="width:210px;padding:7px 10px"><option value="">+ Incluir cliente sem e-Social</option></select>
             </div>
           </div>
@@ -936,7 +944,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
           <div class="card-header">
             <div class="filters" id="mf-filtros"></div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-              <input class="fi" type="text" id="mf-busca" placeholder="🔍 Buscar cliente ou CNPJ..." oninput="renderMonitor()" style="width:200px;padding:7px 12px">
+              <input class="fi" type="text" id="mf-busca" placeholder="🔍 Nome, CNPJ ou nº..." oninput="renderMonitor()" style="width:200px;padding:7px 12px">
+              <span id="reg-mf-box"></span>
               <button class="btn btn-gold btn-sm" id="mf-btn" onclick="mfConsultarCarteira()">🔄 Consultar carteira</button>
             </div>
           </div>
@@ -1511,13 +1520,13 @@ async function carregarAlertasDocs() {
   const r = await api('/api/alertas/documentos');
   const card = document.getElementById('dash-alertas');
   if (!r || r.erro) { card.style.display = 'none'; return; }
-  const linha = (ico, d, txt) => `<div class="dash-cli" onclick="abrirCliente(${d.cliente_id || 0})"><span>${ico}</span><span class="nm">${escH(d.cliente_nome)} — ${escH(d.nome)}</span><span style="color:var(--text3);font-size:11px;white-space:nowrap">${txt}</span></div>`;
+  const linha = (ico, d, txt) => `<div class="dash-cli" onclick="abrirCliente(${d.cliente_id || 0})"><span>${ico}</span><span class="nm">${d.cliente_codigo ? 'Nº ' + String(d.cliente_codigo).padStart(3, '0') + ' · ' : ''}${escH(d.cliente_nome)} — ${escH(d.nome)}</span><span style="color:var(--text3);font-size:11px;white-space:nowrap">${txt}</span></div>`;
   const dia = v => v ? fmtD(String(v).slice(0, 10)) : '';
   const itens = [
     ...r.nao_vistos.map(d => linha('📭', d, 'não aberto · enviado ' + dia(d.publicado_em))),
     ...r.sem_confirmar.map(d => linha('👁', d, 'aberto, sem confirmar')),
   ];
-  const conf = r.confirmados.map(d => `<div class="dash-cli" style="cursor:default"><span>✅</span><span class="nm">${escH(d.cliente_nome)} — ${escH(d.nome)}</span><span style="color:var(--text3);font-size:11px">confirmou ${dia(d.confirmado_em)}</span></div>`);
+  const conf = r.confirmados.map(d => `<div class="dash-cli" style="cursor:default"><span>✅</span><span class="nm">${d.cliente_codigo ? 'Nº ' + String(d.cliente_codigo).padStart(3, '0') + ' · ' : ''}${escH(d.cliente_nome)} — ${escH(d.nome)}</span><span style="color:var(--text3);font-size:11px">confirmou ${dia(d.confirmado_em)}</span></div>`);
   if (!itens.length && !conf.length) { card.style.display = 'none'; return; }
   card.style.display = 'block';
   document.getElementById('dash-alertas-qtd').textContent = itens.length ? itens.length + ' pendente(s)' : '';
@@ -1601,7 +1610,7 @@ async function carregarAgendaDash() {
   document.getElementById('dash-ag-qtd').textContent = abertos ? abertos + ' aberto(s)' : '';
   const linha = (i, extra) => `<div class="dl ${i.concluido ? 'feito' : ''}" onclick="showPage('agenda')">
       <span class="hr">${escH(i.hora || '—')}</span>
-      <span class="nm">${escH(i.titulo)}<small>${i.cliente_nome ? '🏢 ' + escH(i.cliente_nome) + (i.cliente_avulso && !i.cliente_id ? ' (avulso)' : '') : 'Sem empresa'}${extra || ''}</small></span>
+      <span class="nm">${escH(i.titulo)}<small>${i.cliente_nome ? (i.cliente_codigo ? 'Nº ' + String(i.cliente_codigo).padStart(3, '0') + ' · ' : '') + '🏢 ' + escH(i.cliente_nome) + (i.cliente_avulso && !i.cliente_id ? ' (avulso)' : '') : 'Sem empresa'}${extra || ''}</small></span>
       ${prazoAgendaChip(i)}${i.prioridade === 'alta' ? '<span class="sb sat">alta</span>' : ''}</div>`;
   const foraPrazo = itens.filter(i => !i.concluido && i.prazo && diasP(i.prazo) < 0).length + atras.filter(i => i.prazo && diasP(i.prazo) < 0).length;
   el.innerHTML = (atras.length ? `<div class="dl" onclick="showPage('agenda')" style="color:var(--warn);font-weight:600">⚠ ${atras.length} item(ns) atrasado(s) de dias anteriores</div>` : '')
@@ -1646,7 +1655,7 @@ function renderTbody(tbodyId, tarefas) {
     const concluida = t.status === 'Concluído';
     return `<tr class="${concluida?'tarefa-concluida':''}">
       <td><div style="font-weight:600;color:var(--text)">${t.nome}</div></td>
-      <td style="color:var(--text2)">${t.cliente_nome||'—'}</td>
+      <td>${cliHtml(t.cliente_nome, t.cliente_codigo, t.cliente_regime || t.regime)}</td>
       <td>${fmtD(t.vencimento)}<br>${ds}</td>
       <td>${sbadge(t.status)}${retBadge(t)}</td>
       <td style="color:var(--text3)">${t.responsavel||''}</td>
@@ -1713,7 +1722,7 @@ async function loadAgenda() {
       <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)">
         <span style="font-size:20px">📋</span>
         <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text)">${t.nome}</div>
-          <div style="font-size:11px;color:var(--text3)">${t.cliente_nome||''} · Vence hoje</div></div>
+          <div style="font-size:11px;color:var(--text3)">${t.cliente_codigo?'Nº '+String(t.cliente_codigo).padStart(3,'0')+' · ':''}${escH(t.cliente_nome||'')} · Vence hoje</div></div>
         ${sbadge(t.status)}
       </div>`).join('');
   } else vencCard.style.display = 'none';
@@ -1736,7 +1745,7 @@ function renderAgendaItem(item, isAtrasado) {
       <div class="agenda-check ${item.concluido?'checked':''}" onclick="toggleAgendaItem(${item.id}, ${item.concluido?0:1})">${item.concluido?'✓':''}</div>
       <div style="flex:1">
         <div class="agenda-titulo">${icon} ${item.titulo}</div>
-        <div class="agenda-meta">${item.hora?item.hora+' · ':''}${item.cliente_nome?'🏢 '+escH(item.cliente_nome)+(item.cliente_avulso&&!item.cliente_id?' <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--bg2);color:var(--text3)">avulso</span>':'')+' · ':''}${item.descricao||''}${isAtrasado?` <span style="color:var(--warn);font-weight:600">· ${fmtD(item.data)}</span>`:''}${prazoAgendaChip(item)?' '+prazoAgendaChip(item):''}</div>
+        <div class="agenda-meta">${item.hora?item.hora+' · ':''}${item.cliente_nome?(item.cliente_codigo?'<b>Nº '+String(item.cliente_codigo).padStart(3,'0')+'</b> ':'')+'🏢 '+escH(item.cliente_nome)+(item.cliente_avulso&&!item.cliente_id?' <span style="font-size:10px;padding:1px 6px;border-radius:999px;background:var(--bg2);color:var(--text3)">avulso</span>':'')+' · ':''}${item.descricao||''}${isAtrasado?` <span style="color:var(--warn);font-weight:600">· ${fmtD(item.data)}</span>`:''}${prazoAgendaChip(item)?' '+prazoAgendaChip(item):''}</div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0">
         ${isAtrasado?`<button class="btn btn-sec btn-sm" onclick="adiarParaHoje(${item.id})">→ Hoje</button>`:''}
@@ -1820,7 +1829,7 @@ async function loadTarefas() {
 
 function renderEmpresasTarefas(lista) {
   const el = document.getElementById('empresas-tarefas-list');
-  if (!lista.length) { el.innerHTML = '<div class="empty">Nenhuma empresa cadastrada.</div>'; return; }
+  if (!lista.length) { el.innerHTML = '<div class="empty">' + (allClientes.length ? 'Nenhuma empresa nesse filtro.' : 'Nenhuma empresa cadastrada.') + '</div>'; return; }
   el.innerHTML = lista.map(c => `
     <div onclick="abrirTarefasEmpresa(${c.id})" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
       <div style="display:flex;align-items:center;gap:14px">
@@ -1828,7 +1837,7 @@ function renderEmpresasTarefas(lista) {
         <div title="${c.qtd_atraso>0?c.qtd_atraso+' obrigação(ões) em atraso':c.qtd_pendente>0?c.qtd_pendente+' obrigação(ões) pendente(s) no prazo':'Tudo em dia'}" style="width:10px;height:10px;border-radius:50%;background:${c.qtd_atraso>0?'var(--danger)':c.qtd_pendente>0?'var(--warn)':'var(--ok)'};flex-shrink:0"></div>
         <div>
           <div style="font-size:13px;font-weight:600;color:var(--text)">${c.nome}</div>
-          <div style="font-size:11px;color:var(--text3);margin-top:2px">${c.regime}${c.cnpj?' · '+c.cnpj:''}</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:4px;display:flex;gap:6px;align-items:center">${regHtml(c.regime)}${c.cnpj?'<span>'+escH(c.cnpj)+'</span>':''}</div>
         </div>
       </div>
       <div style="display:flex;align-items:center;gap:8px">
@@ -1842,8 +1851,11 @@ function renderEmpresasTarefas(lista) {
 }
 
 function filtrarEmpresasTarefas() {
-  const busca = document.getElementById('busca-empresa-tarefas').value.toLowerCase();
-  renderEmpresasTarefas(allClientes.filter(c => c.nome.toLowerCase().includes(busca) || (c.cnpj||'').includes(busca)));
+  const box = document.getElementById('reg-tarefas-box');
+  if (box && !box.innerHTML) box.innerHTML = selRegimeHtml('reg-tarefas', 'filtrarEmpresasTarefas()');
+  const busca = document.getElementById('busca-empresa-tarefas').value;
+  const reg = document.getElementById('reg-tarefas')?.value || '';
+  renderEmpresasTarefas(allClientes.filter(c => (!reg || c.regime === reg) && bateBusca(busca, c.nome, c.cnpj, c.codigo)));
 }
 
 async function abrirTarefasEmpresa(id) {
@@ -2023,18 +2035,20 @@ function renderMonitor() {
   document.getElementById('mf-mudancas').innerHTML = mud.length
     ? mud.map(m => `<div style="display:flex;gap:10px;align-items:flex-start;padding:10px 18px;border-bottom:1px solid var(--border)">
         <span class="dot" style="margin-top:6px;color:${m.grave ? 'var(--danger)' : 'var(--ok)'}"></span>
-        <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text)">${mfEsc(m.cliente_nome)}</div><div style="font-size:12px;color:var(--text2)">${mfEsc(m.descricao)}</div></div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text)">${m.cliente_codigo ? 'Nº ' + String(m.cliente_codigo).padStart(3, '0') + ' · ' : ''}${mfEsc(m.cliente_nome)}</div><div style="font-size:12px;color:var(--text2)">${mfEsc(m.descricao)}</div></div>
         <div style="font-size:11px;color:var(--text3);white-space:nowrap">${mfQuando(m.detectado_em)}</div></div>`).join('')
     : `<div class="dash-vazio">${ultima ? 'Nenhuma mudança desde a primeira consulta. 👍' : 'Ainda não houve consulta. Clique em <b>Consultar carteira</b> — a primeira consulta vira o ponto de partida; a partir da segunda eu mostro o que mudou.'}</div>`;
 
   // Tabela
-  const busca = (document.getElementById('mf-busca').value || '').toLowerCase().replace(/[.\-\/]/g, '');
+  const rbm = document.getElementById('reg-mf-box'); if (rbm && !rbm.innerHTML) rbm.innerHTML = selRegimeHtml('reg-mf', 'renderMonitor()');
+  const busca = document.getElementById('mf-busca').value || '';
   const linhas = cls.filter(c => {
     if (mfFiltro === 'alerta' && !mfAlertas(c).length) return false;
     if (mfFiltro === 'nunca' && !(mfTemCnpj(c.cnpj) && !c.consultado_em)) return false;
     if (mfFiltro === 'erro' && !c.erro) return false;
     if (mfFiltro === 'semcnpj' && mfTemCnpj(c.cnpj)) return false;
-    return !busca || String(c.nome || '').toLowerCase().includes(busca) || cnpjNorm(c.cnpj).includes(cnpjNorm(busca) || '\u0000');
+    const regM = document.getElementById('reg-mf')?.value || '';
+    return (!regM || c.regime === regM) && bateBusca(busca, c.nome, c.cnpj, c.codigo);
   });
   const tb = document.getElementById('mf-tbody');
   if (!cls.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente cadastrado.</td></tr>`; return; }
@@ -2061,7 +2075,7 @@ function renderMonitor() {
     const razao = c.razao_social && c.razao_social.trim().toLowerCase() !== String(c.nome || '').trim().toLowerCase()
       ? `<div style="font-size:10px;color:var(--text3)">Receita: ${mfEsc(c.razao_social)}</div>` : '';
     return `<tr>
-      <td><div style="font-weight:600;color:var(--text)">${mfEsc(c.nome)}</div><div style="font-size:11px;color:var(--text3)">${mfEsc(c.regime || '')}${mfTemCnpj(c.cnpj) ? ' · ' + mfFmtCnpj(c.cnpj) : ''}</div>${razao}</td>
+      <td>${cliHtml(c.nome, c.codigo, c.regime)}<div style="font-size:11px;color:var(--text3)">${mfTemCnpj(c.cnpj) ? mfFmtCnpj(c.cnpj) : 'sem CNPJ'}</div>${razao}</td>
       <td>${sit}</td><td>${sim}</td><td>${mei}</td><td>${alHtml}</td><td>${quando}</td>
       <td>${mfTemCnpj(c.cnpj) ? `<button class="btn-icon" title="Consultar só este cliente" onclick="mfConsultarUm(${c.id})">↻</button>` : ''}</td>
     </tr>`;
@@ -2127,6 +2141,19 @@ function aplicarAbaCliente() {
 }
 
 function filtrarClientes() { aplicarAbaCliente(); }
+// Nº do cliente, tributação e busca (nome, CNPJ ou nº) usados em todas as telas
+const REG_CURTO = { 'MEI': 'MEI', 'Simples Nacional': 'Simples', 'Lucro Presumido': 'Presumido', 'Lucro Real': 'Real', 'Associação': 'Associação' };
+function numHtml(codigo) { return codigo ? `<span class="cli-num" title="Número do cliente">Nº ${String(codigo).padStart(3, '0')}</span>` : ''; }
+function regHtml(regime) { if (!regime) return ''; const rc = getRegimeCor(regime); return `<span class="reg-tag" style="background:${rc.bg};color:${rc.co}">${escH(REG_CURTO[regime] || regime)}</span>`; }
+function cliHtml(nome, codigo, regime) { return `<span class="cli-cel">${numHtml(codigo)}<span class="cli-nm">${escH(nome || '—')}</span>${regHtml(regime)}</span>`; }
+function bateBusca(q, nome, cnpj, codigo) {
+  q = String(q || '').trim().toLowerCase(); if (!q) return true;
+  const n = q.replace(/^n[ºo°.]?\s*/, '').replace(/^0+/, '');
+  return String(nome || '').toLowerCase().includes(q) || (cnpjNorm(q).length >= 3 && cnpjNorm(cnpj).includes(cnpjNorm(q))) || (/^\d+$/.test(n) && String(codigo || '') === n);
+}
+function selRegimeHtml(id, onchange) {
+  return `<select class="fi" id="${id}" onchange="${onchange}" style="width:150px;padding:7px 10px"><option value="">Tributação: todas</option>${Object.keys(REG_CURTO).map(r => `<option value="${r}">${r}</option>`).join('')}</select>`;
+}
 
 function getRegimeCor(regime) {
   const cores = {'MEI':{bg:'var(--c-ok-bg)',co:'var(--c-ok-fg)'},'Simples Nacional':{bg:'var(--c-info-bg)',co:'var(--c-info-fg)'},'Lucro Presumido':{bg:'var(--c-warn-bg)',co:'var(--c-warn-fg)'},'Lucro Real':{bg:'var(--c-bad-bg)',co:'var(--c-bad-fg)'},'Associação':{bg:'var(--c-pur-bg)',co:'var(--c-pur-fg)'}};
@@ -2388,7 +2415,9 @@ async function deletarTarefaDetalhe(id) {
   renderTarefasDetalhe();
 }
 
-async function loadFinanceiro() {
+async function loadFinanceiro(soFiltro) {
+  const rfb = document.getElementById('reg-fin-box'); if (rfb && !rfb.innerHTML) rfb.innerHTML = selRegimeHtml('reg-fin', 'loadFinanceiro(true)');
+  if (soFiltro === true && finUltimo) return renderFinanceiroLinhas(finUltimo);
   const mesEl = document.getElementById('fin-mes');
   if (!mesEl.value) { const h = new Date(); mesEl.value = `${h.getFullYear()}-${String(h.getMonth()+1).padStart(2,'0')}`; }
   const data = await api(`/api/financeiro?mes=${mesEl.value}`);
@@ -2400,12 +2429,19 @@ async function loadFinanceiro() {
     <div class="metric"><span class="metric-icon">✅</span><div class="metric-label">Recebido</div><div class="metric-val ok">${fmtR(data.recebido)}</div></div>
     <div class="metric"><span class="metric-icon">⏳</span><div class="metric-label">Pendente</div><div class="metric-val warn">${fmtR(data.pendente)}</div></div>
     <div class="metric"><span class="metric-icon">👥</span><div class="metric-label">Clientes</div><div class="metric-val">${data.rows.length}</div></div>`;
+  renderFinanceiroLinhas(data);
+}
+function renderFinanceiroLinhas(data) {
+  const mesEl = document.getElementById('fin-mes');
   if (!data.rows.length) { document.getElementById('fin-tbody').innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente com honorário cadastrado.</td></tr>`; return; }
-  document.getElementById('fin-tbody').innerHTML = data.rows.map(r => {
+  const fb = document.getElementById('fin-busca')?.value || '', fr = document.getElementById('reg-fin')?.value || '';
+  const rows = data.rows.filter(r => (!fr || r.regime === fr) && bateBusca(fb, r.nome, '', r.codigo));
+  if (!rows.length) { document.getElementById('fin-tbody').innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente nesse filtro.</td></tr>`; return; }
+  document.getElementById('fin-tbody').innerHTML = rows.map(r => {
     const pago = r.fin_status === 'Pago';
     const rc = getRegimeCor(r.regime);
     return `<tr>
-      <td style="font-weight:600;color:var(--text)">${r.nome}</td>
+      <td>${numHtml(r.codigo)} <span class="cli-nm">${escH(r.nome)}</span></td>
       <td><span style="background:${rc.bg};color:${rc.co};padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">${r.regime}</span></td>
       <td style="font-weight:700;color:var(--gold)">${fmtR(r.honorario)}</td>
       <td>${pago?`<span class="sb sok">✓ Pago</span>`:`<span class="sb spe">⏳ Pendente</span>`}</td>
@@ -3183,7 +3219,7 @@ function imprimirFinanceiro() {
 function imprimirOpcoes() {
   const busca = (document.getElementById('opc-busca').value || '').toLowerCase();
   const fibs = document.getElementById('opc-fibs').value;
-  const l = opcDados.linhas.filter(x => opcPassaFiltro(x) && (!fibs || x.ibs_cbs === fibs) && (x.cliente_nome.toLowerCase().includes(busca) || (x.cnpj || '').includes(busca)));
+  const l = opcDados.linhas.filter(x => opcPassaFiltro(x) && (!fibs || x.ibs_cbs === fibs) && bateBusca(busca, x.cliente_nome, x.cnpj, x.cliente_codigo));
   const st = k => opcDados.status[k] || k;
   const filtros = [OPC_ABAS[opcFiltro] ? OPC_ABAS[opcFiltro] : opcFiltro ? st(opcFiltro) : '', fibs ? (OPC_IBS_NOME[fibs] || fibs) : '', busca ? `busca "${busca}"` : ''].filter(Boolean).join(' · ');
   imprimirRelatorio({
@@ -3383,7 +3419,7 @@ function renderPuroHibrido() {
   const pend = linhas.filter(l => l.ibs_cbs === 'A definir');
   document.getElementById('ph-lista').innerHTML = pend.length
     ? pend.map(l => `<div class="ph-item">
-        <div class="nm" onclick="abrirOpcEdicao(${l.id})" style="cursor:pointer" title="Abrir detalhes">${escH(l.cliente_nome)}<small>${escH(l.cnpj) || 'sem CNPJ'}</small></div>
+        <div class="nm" onclick="abrirOpcEdicao(${l.id})" style="cursor:pointer" title="Abrir detalhes">${l.cliente_codigo ? 'Nº ' + String(l.cliente_codigo).padStart(3, '0') + ' · ' : ''}${escH(l.cliente_nome)}<small>${escH(l.cnpj) || 'sem CNPJ'}</small></div>
         <button class="ph-btn p" onclick="definirPuroHibrido(${l.id},'Dentro do Simples')">Puro</button>
         <button class="ph-btn h" onclick="definirPuroHibrido(${l.id},'Regular')">Híbrido</button>
         <button class="ph-btn" style="color:var(--text3)" onclick="definirPuroHibrido(${l.id},'MEI')">MEI</button>
@@ -3416,7 +3452,7 @@ function renderOpcoes(semRecarregarTopo) {
   const busca = (document.getElementById('opc-busca').value || '').toLowerCase();
   const fibs = document.getElementById('opc-fibs').value;
   const linhas = opcDados.linhas.filter(l => opcPassaFiltro(l) && (!fibs || l.ibs_cbs === fibs)
-    && (l.cliente_nome.toLowerCase().includes(busca) || (l.cnpj||'').includes(busca)));
+    && bateBusca(busca, l.cliente_nome, l.cnpj, l.cliente_codigo));
   const tb = document.getElementById('opc-tbody');
   if (!opcDados.linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente na campanha ${OPC_ANO} ainda. Use “Trazer clientes do Simples”, “Vários de uma vez” ou “Adicionar à campanha”.</td></tr>`; return; }
   if (!linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente nesse filtro.</td></tr>`; return; }
@@ -3426,7 +3462,7 @@ function renderOpcoes(semRecarregarTopo) {
     if (l.prazo_pendencia && !esp) { const d = diasP(l.prazo_pendencia); prazo = `<span class="sb ${d<=5?'sat':'spe'}">${fmtD(l.prazo_pendencia).slice(0,5)} · ${d<0?'vencido':d===0?'hoje':d+'d'}</span>`; }
     const dec = l.ibs_cbs !== 'A definir' && !esp ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}" style="cursor:pointer" title="Clique para ${l.decisao==='A decidir'?'marcar como confirmada':'voltar para a confirmar'}" onclick="event.stopPropagation();alternarConfirmacao(${l.id})">${escH(OPC_DEC_NOME[l.decisao]||l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
     return `<tr class="${l.simples_status==='nao_iniciada'&&!esp?'opc-linha-urg':''}" style="cursor:pointer" onclick="abrirOpcEdicao(${l.id})">
-      <td><div style="font-weight:600;color:var(--text)">${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+(cnpjNorm(l.cnpj).length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
+      <td><div style="font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${numHtml(l.cliente_codigo)}${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+(cnpjNorm(l.cnpj).length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
       <td>${esp ? '<span style="color:var(--text3);font-size:12px">Não se aplica</span>' : `<span class="sb ${OPC_COR[l.simples_status]||'spe'}"><span class="dot"></span>${opcDados.status[l.simples_status]||l.simples_status}</span>`}</td>
       <td style="max-width:220px">${esp ? '<span style="color:var(--text3)">—</span>' : (escH(l.pendencia)||'<span style="color:var(--text3)">—</span>') + (l.pendencia_orgao?'<div style="font-size:11px;color:var(--text3)">'+escH(l.pendencia_orgao)+'</div>':'')}</td>
       <td>${prazo}</td>
@@ -3607,12 +3643,14 @@ function renderCct() {
   document.getElementById('cct-filtros').innerHTML = fs.map(([k, t]) =>
     `<button class="btn btn-sm ${cctFiltro === k ? 'btn-gold' : 'btn-sec'}" onclick="cctFiltro='${k}';renderCct()">${t}</button>`).join('');
   const busca = (document.getElementById('cct-busca').value || '').toLowerCase();
-  const l = cctDados.filter(x => (!cctFiltro || cctSituacao(x).k === cctFiltro) && (x.nome.toLowerCase().includes(busca) || (x.cnpj || '').includes(busca)));
+  const rb = document.getElementById('reg-cct-box'); if (rb && !rb.innerHTML) rb.innerHTML = selRegimeHtml('reg-cct', 'renderCct()');
+  const regC = document.getElementById('reg-cct')?.value || '';
+  const l = cctDados.filter(x => (!cctFiltro || cctSituacao(x).k === cctFiltro) && (!regC || x.regime === regC) && bateBusca(busca, x.nome, x.cnpj, x.codigo));
   document.getElementById('cct-tbody').innerHTML = l.length ? l.map(x => {
     const s = cctSituacao(x);
     const db = x.data_base ? `<div style="font-size:11px;color:var(--text3)">Data-base: ${escH(x.data_base)}</div>` : '';
     return `<tr>
-      <td><strong style="color:var(--text)">${escH(x.nome)}</strong><div style="font-size:11px;color:var(--text3)">${escH(x.cnpj || 'sem CNPJ')}${x.tem_folha ? '' : ' · incluído manualmente'}</div></td>
+      <td>${cliHtml(x.nome, x.codigo, x.regime)}<div style="font-size:11px;color:var(--text3)">${escH(x.cnpj || 'sem CNPJ')}${x.tem_folha ? '' : ' · incluído manualmente'}</div></td>
       <td style="white-space:normal;max-width:260px">${x.cnae_descricao ? `${escH(x.cnae_descricao)}<div style="font-size:11px;color:var(--text3)">${fmtCnae(x.cnae)} · ${escH(x.municipio || '')}/${escH(x.uf || '')}</div>` : '<span style="color:var(--text3)">—</span>'}</td>
       <td style="white-space:normal;max-width:220px">${escH(x.sindicato_laboral || '—')}${x.registro_mte ? `<div style="font-size:11px;color:var(--text3)">${escH(x.registro_mte)}</div>` : ''}</td>
       <td>${x.vigencia_fim ? `${fmtD(x.vigencia_inicio)} a ${fmtD(x.vigencia_fim)}` : '—'}${db}</td>
