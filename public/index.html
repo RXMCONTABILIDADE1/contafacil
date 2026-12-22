@@ -681,7 +681,8 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
             <button class="btn btn-sec btn-sm" onclick="voltarListaClientes()">← Voltar</button>
             <span style="font-size:16px;font-weight:700;color:var(--text)" id="detalhe-nome-titulo"></span>
-            <button class="btn btn-sec btn-sm" onclick="relatorioEmpresas([clienteAtual])" style="margin-left:auto" title="Ficha de acompanhamento para imprimir ou salvar em PDF">📄 Relatório PDF</button>
+            <button class="btn btn-sec btn-sm" onclick="enviarSimulador(clienteAtual)" style="margin-left:auto" title="Manda o simulador da Reforma 2027 para o WhatsApp do cliente">📤 Simulador Reforma</button>
+            <button class="btn btn-sec btn-sm" onclick="relatorioEmpresas([clienteAtual])" title="Ficha de acompanhamento para imprimir ou salvar em PDF">📄 Relatório PDF</button>
             <button class="btn btn-sec btn-sm" onclick="editarCliente()">✏️ Editar</button>
           </div>
           <div class="card" style="margin-bottom:16px">
@@ -814,7 +815,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
             • <strong>Vende principalmente pra outras empresas fora do Simples (B2B)?</strong> Vale considerar o híbrido — no Simples normal, o comprador só aproveita um crédito parcial (o que pode fazer ele preferir outro fornecedor que dê crédito cheio). No híbrido, o cliente perde um pouco da simplicidade do Simples, mas o comprador aproveita o crédito integral do IBS/CBS.<br>
             <span style="color:var(--text3)">Essa é uma orientação geral — a decisão final depende do perfil de cada cliente. Não substitui análise específica.</span>
           </div>
-          <div class="card-title" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Calculadora 2027 — qual regime sai mais barato <a class="btn btn-sec btn-sm" href="/calculadora-cbs.html" target="_blank" rel="noopener" title="Versão com todos os detalhes: compras, créditos, Lucro Real, por dentro e por fora">Calculadora completa ↗</a></div>
+          <div class="card-title" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">Calculadora 2027 — qual regime sai mais barato <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" onclick="enviarSimulador()" title="Copia o link do simulador e abre o WhatsApp">📤 Enviar simulador para cliente</button><a class="btn btn-sec btn-sm" href="/reforma.html" target="_blank" rel="noopener">Ver como o cliente vê ↗</a><a class="btn btn-sec btn-sm" href="/calculadora-cbs.html" target="_blank" rel="noopener" title="Versão com todos os detalhes: compras, créditos, Lucro Real, por dentro e por fora">Calculadora completa ↗</a></span></div>
           <iframe src="/calculadora-simples.html" title="Calculadora simples 2027" loading="lazy" style="width:100%;height:760px;border:1px solid var(--border,#ddd);border-radius:16px;margin-bottom:28px;background:transparent"></iframe>
           <div class="card-title" style="margin-bottom:16px">Simples: DAS normal vs. Híbrido (por cliente)</div>
           <div class="fg"><label class="fl">Cliente (opcional)</label>
@@ -3156,6 +3157,15 @@ ${lista.map(pagina).join('')}
 <script>window.addEventListener('load', function(){ setTimeout(function(){ window.print(); }, 500); });<\/script>
 </body></html>`);
   w.document.close();
+}
+// Simulador da Reforma para o cliente (página pública /reforma.html)
+async function enviarSimulador(cli) {
+  const link = location.origin + '/reforma.html';
+  const nome = cli && cli.nome ? cli.nome.split(' ')[0] : '';
+  const texto = `Olá${nome ? ', ' + nome : ''}! Aqui é da ${ESCRITORIO}. Em 2027 começa a CBS da Reforma Tributária. Fizemos um simulador rápido para você ver quanto sua empresa vai pagar e qual opção sai mais barata: ${link}\nQualquer dúvida, fale com a gente antes de decidir.`;
+  try { await navigator.clipboard.writeText(link); toast('🔗 Link copiado: ' + link); } catch (e) {}
+  const zap = cli && cli.whatsapp ? String(cli.whatsapp).replace(/\D/g, '').replace(/^55/, '') : '';
+  window.open('https://wa.me/' + (zap.length >= 10 ? '55' + zap : '') + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
 }
 function competenciaAtualTexto() {
   const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1);
