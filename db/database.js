@@ -248,6 +248,21 @@ async function init() {
 
   // ---- Portal do cliente, documentos e protocolo de entrega ----
   await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS whatsapp TEXT`);
+  // Funcionários (folha) e empresas de elevador: seguro de vida e comprovante para a Atlas
+  const temColFolha = await pool.query(`SELECT 1 FROM information_schema.columns WHERE table_name='clientes' AND column_name='tem_folha'`);
+  await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS tem_folha INTEGER DEFAULT 0`);
+  if (!temColFolha.rowCount) // primeira vez: marca quem já tinha obrigações de folha
+    await pool.query(`UPDATE clientes c SET tem_folha=1 WHERE EXISTS (SELECT 1 FROM tarefas t WHERE t.cliente_id=c.id AND t.nome IN ('e-Social','Folha de Pagamento','FGTS (GRF)'))`);
+  await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS elevador INTEGER DEFAULT 0`);
+  await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS seguro_vida INTEGER DEFAULT 0`);
+  await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS comprovante_atlas INTEGER DEFAULT 0`);
+  // Saúde e segurança do trabalho: PGR, PCMSO e ASO com validade
+  await pool.query(`ALTER TABLE agenda ADD COLUMN IF NOT EXISTS cliente_avulso TEXT`);
+  await pool.query(`ALTER TABLE agenda ADD COLUMN IF NOT EXISTS prazo DATE`);
+  for (const d of ['pgr', 'pcmso', 'aso']) {
+    await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS ${d} INTEGER DEFAULT 0`);
+    await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS ${d}_validade DATE`);
+  }
   await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS portal_token TEXT`);
   await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS clientes_portal_token_idx ON clientes(portal_token) WHERE portal_token IS NOT NULL`);
   await pool.query(`

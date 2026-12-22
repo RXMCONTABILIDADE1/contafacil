@@ -148,7 +148,7 @@ router.get('/cct', async (req, res) => {
     const rows = await all(`SELECT k.*, c.id AS cliente_id, c.nome, c.cnpj, c.uf AS cliente_uf,
         EXISTS(SELECT 1 FROM tarefas t WHERE t.cliente_id = c.id AND t.nome IN ('e-Social','Folha de Pagamento')) AS tem_folha
       FROM clientes c LEFT JOIN cct_clientes k ON k.cliente_id = c.id
-      WHERE c.ativo = 1 AND (k.id IS NOT NULL OR EXISTS(SELECT 1 FROM tarefas t WHERE t.cliente_id = c.id AND t.nome IN ('e-Social','Folha de Pagamento')))
+      WHERE c.ativo = 1 AND (k.id IS NOT NULL OR c.tem_folha = 1 OR EXISTS(SELECT 1 FROM tarefas t WHERE t.cliente_id = c.id AND t.nome IN ('e-Social','Folha de Pagamento')))
       ORDER BY c.nome`);
     res.json(rows);
   } catch(e) { res.status(500).json({erro: e.message}); }
@@ -202,6 +202,7 @@ router.delete('/cct/:clienteId', async (req, res) => {
 router.get('/clientes', async (req, res) => {
   try {
     const rows = await all(`SELECT c.*,
+      to_char(c.pgr_validade,'YYYY-MM-DD') AS pgr_validade, to_char(c.pcmso_validade,'YYYY-MM-DD') AS pcmso_validade, to_char(c.aso_validade,'YYYY-MM-DD') AS aso_validade,
       (SELECT COUNT(*) FROM tarefas WHERE cliente_id=c.id AND status='Em atraso') as qtd_atraso,
       (SELECT COUNT(*) FROM tarefas WHERE cliente_id=c.id AND status='Pendente') as qtd_pendente,
       (SELECT COUNT(*) FROM tarefas WHERE cliente_id=c.id AND status='Concluído') as qtd_concluido,
@@ -212,10 +213,41 @@ router.get('/clientes', async (req, res) => {
 });
 
 // Cria o cliente e gera as obrigações do regime (usada pelo cadastro manual e pela importação em massa)
-async function criarCliente({ nome, cnpj, regime, segmento, responsavel, email, folha, honorario, uf, whatsapp }) {
-    const result = await run('INSERT INTO clientes (nome,cnpj,regime,segmento,responsavel,email,honorario,uf,whatsapp) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id',
-      [nome, cnpj||'', regime, segmento||'', responsavel||'', email||'', honorario||0, uf||'', whatsapp||'']);
+// Obrigações de folha (cliente com funcionários)
+const obrigacoesFolha = v => [
+  {nome:'Folha de Pagamento', venc:v(5)},
+  {nome:'e-Social', venc:v(15)},          // fechamento dos eventos periódicos
+  {nome:'FGTS (GRF)', venc:v(20)},        // FGTS Digital: dia 20 (Lei 14.438/2022)
+];
+const semAcentoNome = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+// Procura cliente ativo com o mesmo CNPJ ou o mesmo nome (ignora acento, caixa e pontuação)
+async function clienteRepetido(nome, cnpj, ignorarId) {
+  const c14 = normCnpj(cnpj);
+  const ativos = await all(`SELECT id, nome, cnpj, codigo FROM clientes WHERE ativo=1 AND id <> ?`, [ignorarId || 0]);
+  const porCnpj = c14.length === 14 && ativos.find(x => normCnpj(x.cnpj) === c14);
+  if (porCnpj) return { motivo: 'CNPJ', cliente: porCnpj };
+  const n = semAcentoNome(nome);
+  const porNome = n && ativos.find(x => semAcentoNome(x.nome) === n);
+  if (porNome) return { motivo: 'nome', cliente: porNome };
+  return null;
+}
+const msgRepetido = r => `Já existe um cliente com esse ${r.motivo}: ${r.cliente.nome}${r.cliente.codigo ? ' (Nº ' + String(r.cliente.codigo).padStart(3, '0') + ')' : ''}. Cadastro não feito.`;
+
+// PGR, PCMSO e ASO: marca + validade (data AAAA-MM-DD ou vazio)
+const SST_DOCS = ['pgr', 'pcmso', 'aso'];
+const dataOuNulo = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? String(v) : null;
+async function salvarSst(id, b) {
+  for (const d of SST_DOCS) {
+    const tem = !!b[d];
+    await run(`UPDATE clientes SET ${d}=?, ${d}_validade=? WHERE id=?`, [tem ? 1 : 0, tem ? dataOuNulo(b[d + '_validade']) : null, id]);
+  }
+}
+async function criarCliente({ nome, cnpj, regime, segmento, responsavel, email, folha, tem_folha, honorario, uf, whatsapp, elevador, seguro_vida, comprovante_atlas, ...resto }) {
+    folha = !!(folha || tem_folha);
+    const result = await run('INSERT INTO clientes (nome,cnpj,regime,segmento,responsavel,email,honorario,uf,whatsapp,tem_folha,elevador,seguro_vida,comprovante_atlas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id',
+      [nome, cnpj||'', regime, segmento||'', responsavel||'', email||'', honorario||0, uf||'', whatsapp||'', folha?1:0, elevador?1:0, (elevador&&seguro_vida)?1:0, (elevador&&comprovante_atlas)?1:0]);
     const clienteId = result.lastID || result.rows?.[0]?.id;
+    await salvarSst(clienteId, resto);
 
     // Todo cliente novo entra direto na campanha de opções (set–dez = ano seguinte)
     const agora = new Date();
@@ -240,10 +272,7 @@ async function criarCliente({ nome, cnpj, regime, segmento, responsavel, email, 
       obrigacoes.push({nome:'DARF PIS/COFINS', venc:v(25)});
       obrigacoes.push({nome:'IRPJ/CSLL — Estimativa', venc:v(30)});
     }
-    if(folha) {
-      obrigacoes.push({nome:'e-Social', venc:v(7)});
-      obrigacoes.push({nome:'FGTS (GRF)', venc:v(7)});
-    }
+    if(folha) obrigacoes.push(...obrigacoesFolha(v));
     for(const ob of obrigacoes) {
       await run('INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,competencia) VALUES (?,?,?,?,?,?) RETURNING id',
         [ob.nome, clienteId, regime, ob.venc, 'Pendente', competencia]);
@@ -259,6 +288,8 @@ async function criarCliente({ nome, cnpj, regime, segmento, responsavel, email, 
 router.post('/clientes', async (req, res) => {
   try {
     if (!req.body.nome || !req.body.regime) return res.status(400).json({erro:'Nome e regime obrigatórios'});
+    const rep = await clienteRepetido(req.body.nome, req.body.cnpj);
+    if (rep) return res.status(409).json({ erro: msgRepetido(rep), repetido: rep.cliente });
     res.json(await criarCliente(req.body));
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
@@ -270,8 +301,9 @@ router.post('/clientes/importar', async (req, res) => {
     const linhas = Array.isArray(req.body?.clientes) ? req.body.clientes : null;
     if (!linhas || !linhas.length) return res.status(400).json({erro:'Nenhum cliente para importar'});
     if (linhas.length > 300) return res.status(400).json({erro:'Envie no máximo 300 clientes por vez'});
-    const existentes = await all(`SELECT cnpj FROM clientes WHERE ativo=1 AND cnpj IS NOT NULL AND cnpj <> ''`);
+    const existentes = await all(`SELECT cnpj, nome FROM clientes WHERE ativo=1`);
     const jaTem = new Set(existentes.map(c => normCnpj(c.cnpj)).filter(Boolean));
+    const nomesTem = new Set(existentes.map(c => semAcentoNome(c.nome)).filter(Boolean));
     let criados = 0; const ignorados = [];
     for (let i = 0; i < linhas.length; i++) {
       const l = linhas[i] || {}; const n = i + 1;
@@ -281,6 +313,7 @@ router.post('/clientes/importar', async (req, res) => {
       if (!REGIMES_VALIDOS.includes(l.regime)) { ignorados.push({linha: n, nome, motivo: 'Regime inválido'}); continue; }
       if (cnpjNum && (cnpjNum.length !== 14 || !cnpjValido(cnpjNum))) { ignorados.push({linha: n, nome, motivo: 'CNPJ inválido'}); continue; }
       if (cnpjNum && jaTem.has(cnpjNum)) { ignorados.push({linha: n, nome, motivo: 'CNPJ já cadastrado'}); continue; }
+      if (nomesTem.has(semAcentoNome(nome))) { ignorados.push({linha: n, nome, motivo: 'Nome já cadastrado'}); continue; }
       try {
         await criarCliente({
           nome, regime: l.regime, cnpj: cnpjNum ? fmtCnpj(cnpjNum) : '',
@@ -289,6 +322,7 @@ router.post('/clientes/importar', async (req, res) => {
           honorario: Math.max(0, Number(l.honorario) || 0), uf: String(l.uf || '').toUpperCase().slice(0, 2), folha: !!l.folha
         });
         if (cnpjNum) jaTem.add(cnpjNum);
+        nomesTem.add(semAcentoNome(nome));
         criados++;
       } catch (e) { ignorados.push({linha: n, nome, motivo: 'Erro ao salvar: ' + e.message}); }
     }
@@ -299,11 +333,29 @@ router.post('/clientes/importar', async (req, res) => {
 router.put('/clientes/:id', async (req, res) => {
   try {
     const { nome, cnpj, regime, segmento, responsavel, email, honorario, uf, whatsapp } = req.body;
+    const rep = await clienteRepetido(nome, cnpj, Number(req.params.id));
+    if (rep) return res.status(409).json({ erro: msgRepetido(rep).replace('Cadastro não feito.', 'Alteração não salva.'), repetido: rep.cliente });
+    const antes = await get('SELECT tem_folha, regime FROM clientes WHERE id=?', [req.params.id]);
     await run('UPDATE clientes SET nome=?,cnpj=?,regime=?,segmento=?,responsavel=?,email=?,honorario=?,uf=?,whatsapp=COALESCE(?,whatsapp) WHERE id=?',
       [nome, cnpj||'', regime, segmento||'', responsavel||'', email||'', honorario||0, uf||'', whatsapp === undefined ? null : String(whatsapp), req.params.id]);
+    let folhaCriadas = 0;
+    if (req.body.tem_folha !== undefined) await salvarSst(req.params.id, req.body);
+    if (req.body.tem_folha !== undefined) {
+      const folha = !!req.body.tem_folha, elev = !!req.body.elevador;
+      await run('UPDATE clientes SET tem_folha=?, elevador=?, seguro_vida=?, comprovante_atlas=? WHERE id=?',
+        [folha?1:0, elev?1:0, (elev&&req.body.seguro_vida)?1:0, (elev&&req.body.comprovante_atlas)?1:0, req.params.id]);
+      // Passou a ter funcionários: cria a folha da competência atual (se ainda não existir)
+      if (folha && antes && !antes.tem_folha) {
+        const comp = competenciaAtual();
+        for (const ob of obrigacoesFolha(dia => vencCompetencia(comp.mes, comp.ano, dia))) {
+          const existe = await get('SELECT id FROM tarefas WHERE cliente_id=? AND nome=? AND competencia=?', [req.params.id, ob.nome, comp.texto]);
+          if (!existe) { await run('INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,competencia) VALUES (?,?,?,?,?,?) RETURNING id', [ob.nome, req.params.id, regime, ob.venc, 'Pendente', comp.texto]); folhaCriadas++; }
+        }
+      }
+    }
     // Salvar pelo cadastro completo tira a marca de pré-cadastro quando o CNPJ foi informado
     if (normCnpj(cnpj).length === 14) await run('UPDATE clientes SET pre_cadastro=0 WHERE id=?', [req.params.id]);
-    res.json({mensagem:'Cliente atualizado'});
+    res.json({mensagem: folhaCriadas ? `Cliente atualizado · ${folhaCriadas} obrigações de folha criadas` : 'Cliente atualizado', folha_criadas: folhaCriadas});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 
@@ -320,12 +372,12 @@ router.delete('/clientes/:id', async (req, res) => {
 router.get('/agenda', async (req, res) => {
   try {
     const { data } = req.query;
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }); // data de Brasília
     const dataFiltro = data || hoje;
 
     // Buscar itens da agenda do dia
     const itens = await all(`
-      SELECT a.*, c.nome as cliente_nome
+      SELECT a.*, COALESCE(c.nome, a.cliente_avulso) as cliente_nome, to_char(a.prazo,'YYYY-MM-DD') as prazo
       FROM agenda a
       LEFT JOIN clientes c ON a.cliente_id = c.id
       WHERE a.data = ?
@@ -343,7 +395,7 @@ router.get('/agenda', async (req, res) => {
 
     // Mover itens não concluídos de dias anteriores para hoje
     const atrasados = await all(`
-      SELECT a.*, c.nome as cliente_nome
+      SELECT a.*, COALESCE(c.nome, a.cliente_avulso) as cliente_nome, to_char(a.prazo,'YYYY-MM-DD') as prazo
       FROM agenda a
       LEFT JOIN clientes c ON a.cliente_id = c.id
       WHERE a.data < ? AND a.concluido = 0
@@ -358,8 +410,10 @@ router.post('/agenda', async (req, res) => {
   try {
     const { titulo, descricao, data, hora, tipo, cliente_id, prioridade } = req.body;
     if (!titulo || !data) return res.status(400).json({erro:'Título e data obrigatórios'});
-    const result = await run('INSERT INTO agenda (titulo,descricao,data,hora,tipo,cliente_id,prioridade) VALUES (?,?,?,?,?,?,?) RETURNING id',
-      [titulo, descricao||'', data, hora||'', tipo||'interno', cliente_id||null, prioridade||'normal']);
+    const avulso = cliente_id ? null : (String(req.body.cliente_avulso || '').trim().slice(0, 120) || null);
+    const prazo = /^\d{4}-\d{2}-\d{2}$/.test(String(req.body.prazo || '')) ? req.body.prazo : null;
+    const result = await run('INSERT INTO agenda (titulo,descricao,data,hora,tipo,cliente_id,prioridade,cliente_avulso,prazo) VALUES (?,?,?,?,?,?,?,?,?) RETURNING id',
+      [titulo, descricao||'', data, hora||'', tipo||'interno', cliente_id||null, prioridade||'normal', avulso, prazo]);
     res.json({id: result.lastID || result.rows?.[0]?.id, mensagem:'Item adicionado à agenda'});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
@@ -556,6 +610,8 @@ router.get('/dashboard', async (req, res) => {
     const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth()+1).padStart(2,'0')}-${String(agora.getDate()).padStart(2,'0')}`;
     const em7 = new Date(agora); em7.setDate(em7.getDate() + 7);
     const em7Iso = `${em7.getFullYear()}-${String(em7.getMonth()+1).padStart(2,'0')}-${String(em7.getDate()).padStart(2,'0')}`;
+    const em30 = new Date(agora); em30.setDate(em30.getDate() + 30);
+    const em30Iso = `${em30.getFullYear()}-${String(em30.getMonth()+1).padStart(2,'0')}-${String(em30.getDate()).padStart(2,'0')}`;
     const [mesStatus, mesObrig, cliAtraso, regimes, ativos, pre, semana] = await Promise.all([
       all(`SELECT t.status, COUNT(*)::int AS qtd FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.competencia=? GROUP BY t.status`, [competencia]),
       all(`SELECT t.nome, COUNT(*)::int AS total, SUM(CASE WHEN t.status='Concluído' THEN 1 ELSE 0 END)::int AS feitas,
@@ -570,11 +626,17 @@ router.get('/dashboard', async (req, res) => {
       get(`SELECT COUNT(*)::int AS c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.status<>'Concluído' AND t.vencimento BETWEEN ? AND ?`, [hojeIso, em7Iso]),
     ]);
     const retificar = (await listarRetificacoes('Pendente')).slice(0, 8);
+    // PGR / PCMSO / ASO vencidos ou vencendo em até 30 dias
+    const sstLinhas = await all(`SELECT id, nome, codigo, pgr, to_char(pgr_validade,'YYYY-MM-DD') AS pgr_validade, pcmso, to_char(pcmso_validade,'YYYY-MM-DD') AS pcmso_validade, aso, to_char(aso_validade,'YYYY-MM-DD') AS aso_validade FROM clientes
+      WHERE ativo=1 AND ((pgr=1 AND pgr_validade <= CURRENT_DATE + 30) OR (pcmso=1 AND pcmso_validade <= CURRENT_DATE + 30) OR (aso=1 AND aso_validade <= CURRENT_DATE + 30))`);
+    const sst = [];
+    sstLinhas.forEach(c => SST_DOCS.forEach(d => { if (c[d] && c[d + '_validade']) { const val = String(c[d + '_validade']).slice(0, 10); if (val <= em30Iso) sst.push({ cliente_id: c.id, nome: c.nome, codigo: c.codigo, doc: d.toUpperCase(), validade: val }); } }));
+    sst.sort((a, b) => a.validade.localeCompare(b.validade));
     const retTotal = await get(`SELECT COUNT(*)::int AS c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.ret_status='Pendente'`);
     res.json({total:total.c,atraso:atraso.c,pendente:pendente.c,concluido:concluido.c,andamento:andamento.c,clientes_sn:clientes_sn.c,clientes_lp:clientes_lp.c,nao_lidas:nao_lidas.c,
       retificar, retificar_total: retTotal.c,
       competencia, mes_status: mesStatus, mes_obrigacoes: mesObrig, clientes_atraso: cliAtraso, regimes,
-      clientes_ativos: ativos.c, pre_cadastros: pre.c, vencem_7_dias: semana.c});
+      clientes_ativos: ativos.c, pre_cadastros: pre.c, vencem_7_dias: semana.c, sst});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 // OBRIGAÇÕES RECORRENTES
@@ -610,13 +672,8 @@ router.post('/obrigacoes/gerar-mes', async (req, res) => {
         obrigacoes.push({nome:'DCTF Mensal', venc:v(15)});
       }
 
-      // Verificar folha de pagamento
-      const temFolha = await get('SELECT id FROM tarefas WHERE cliente_id=? AND nome=? LIMIT 1', [c.id, 'e-Social']);
-      if(temFolha) {
-        obrigacoes.push({nome:'e-Social', venc:v(7)});
-        obrigacoes.push({nome:'FGTS (GRF)', venc:v(7)});
-        obrigacoes.push({nome:'Folha de Pagamento', venc:v(5)});
-      }
+      // Folha de pagamento: cliente marcado com funcionários
+      if (c.tem_folha) obrigacoes.push(...obrigacoesFolha(v));
 
       for(const ob of obrigacoes) {
         // Verificar se já existe para esse cliente/mês/obrigação
