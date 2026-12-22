@@ -3000,7 +3000,8 @@ function imprimirRelatorio({ titulo, subtitulo = '', colunas, linhas = [], resum
   if (!w) { toast('O navegador bloqueou a janela do relatório. Permita pop-ups para este site.', 'erro'); return; }
   const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   const th = colunas.map(c => `<th style="${c.w ? 'width:' + c.w : ''}">${escH(c.t)}</th>`).join('') + '<th style="width:62px;text-align:center">Conferido</th>';
-  const tr = l => '<tr>' + l.map((v, i) => `<td class="${colunas[i] && colunas[i].num ? 'num' : ''}">${escH(v == null || v === '' ? '—' : v)}</td>`).join('') + '<td class="ck">☐</td></tr>';
+  const FEITO = ['Concluído', 'Pago', 'Confirmada', 'Retificada'];
+  const tr = l => '<tr>' + l.map((v, i) => `<td class="${colunas[i] && colunas[i].num ? 'num' : ''}">${escH(v == null || v === '' ? '—' : v)}</td>`).join('') + `<td class="ck">${l.some(v => FEITO.includes(String(v))) ? '☑' : '☐'}</td></tr>`;
   const corpo = grupos
     ? grupos.map(g => `<tr class="grp"><td colspan="${colunas.length + 1}">${escH(g.nome)} <span>(${g.linhas.length})</span></td></tr>` + g.linhas.map(tr).join('')).join('')
     : linhas.map(tr).join('');
