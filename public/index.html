@@ -379,6 +379,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
 .metric-val{font-size:32px;font-weight:600;letter-spacing:-1px}
 .metric-label{font-size:12px}
 /* nº + tributação */
+.pos{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:22px;padding:0 6px;border-radius:7px;background:var(--navy);color:#fff;font:600 12px/1 'Space Grotesk',Inter,sans-serif;flex:none}
 .cli-cel{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
 .cli-nm{font-weight:600;color:var(--text)}
 .reg-tag{font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;white-space:nowrap}
@@ -1831,10 +1832,11 @@ async function loadTarefas() {
 function renderEmpresasTarefas(lista) {
   const el = document.getElementById('empresas-tarefas-list');
   if (!lista.length) { el.innerHTML = '<div class="empty">' + (allClientes.length ? 'Nenhuma empresa nesse filtro.' : 'Nenhuma empresa cadastrada.') + '</div>'; return; }
-  el.innerHTML = lista.map(c => `
+  ordemAlfa(lista, 'nome');
+  el.innerHTML = lista.map((c, i) => `
     <div onclick="abrirTarefasEmpresa(${c.id})" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
       <div style="display:flex;align-items:center;gap:14px">
-        <span class="cli-num" title="Número do cliente">Nº ${String(c.codigo||'').padStart(3,'0')}</span>
+        ${posHtml(i)}<span class="cli-num" title="Número do cliente">Nº ${String(c.codigo||'').padStart(3,'0')}</span>
         <div title="${c.qtd_atraso>0?c.qtd_atraso+' obrigação(ões) em atraso':c.qtd_pendente>0?c.qtd_pendente+' obrigação(ões) pendente(s) no prazo':'Tudo em dia'}" style="width:10px;height:10px;border-radius:50%;background:${c.qtd_atraso>0?'var(--danger)':c.qtd_pendente>0?'var(--warn)':'var(--ok)'};flex-shrink:0"></div>
         <div>
           <div style="font-size:13px;font-weight:600;color:var(--text)">${c.nome}</div>
@@ -2055,7 +2057,8 @@ function renderMonitor() {
   if (!cls.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente cadastrado.</td></tr>`; return; }
   if (!linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente nesse filtro.</td></tr>`; return; }
 
-  tb.innerHTML = linhas.map(c => {
+  ordemAlfa(linhas, 'nome');
+  tb.innerHTML = linhas.map((c, i) => {
     const al = mfAlertas(c);
     const sit = !c.situacao_cadastral ? '<span class="sb sne">—</span>'
       : `<span class="sb ${c.situacao_cadastral === 'ATIVA' ? 'sok' : 'sat'}">${mfEsc(c.situacao_cadastral[0] + c.situacao_cadastral.slice(1).toLowerCase())}</span>`;
@@ -2076,7 +2079,7 @@ function renderMonitor() {
     const razao = c.razao_social && c.razao_social.trim().toLowerCase() !== String(c.nome || '').trim().toLowerCase()
       ? `<div style="font-size:10px;color:var(--text3)">Receita: ${mfEsc(c.razao_social)}</div>` : '';
     return `<tr>
-      <td>${cliHtml(c.nome, c.codigo, c.regime)}<div style="font-size:11px;color:var(--text3)">${mfTemCnpj(c.cnpj) ? mfFmtCnpj(c.cnpj) : 'sem CNPJ'}</div>${razao}</td>
+      <td>${posHtml(i)} ${cliHtml(c.nome, c.codigo, c.regime)}<div style="font-size:11px;color:var(--text3)">${mfTemCnpj(c.cnpj) ? mfFmtCnpj(c.cnpj) : 'sem CNPJ'}</div>${razao}</td>
       <td>${sit}</td><td>${sim}</td><td>${mei}</td><td>${alHtml}</td><td>${quando}</td>
       <td>${mfTemCnpj(c.cnpj) ? `<button class="btn-icon" title="Consultar só este cliente" onclick="mfConsultarUm(${c.id})">↻</button>` : ''}</td>
     </tr>`;
@@ -2144,6 +2147,7 @@ function aplicarAbaCliente() {
 function filtrarClientes() { aplicarAbaCliente(); }
 // Nº do cliente, tributação e busca (nome, CNPJ ou nº) usados em todas as telas
 const REG_CURTO = { 'MEI': 'MEI', 'Simples Nacional': 'Simples', 'Lucro Presumido': 'Presumido', 'Lucro Real': 'Real', 'Associação': 'Associação' };
+function posHtml(i) { return `<span class="pos" title="Posição na lista (ordem alfabética)">${i + 1}</span>`; }
 function numHtml(codigo) { return codigo ? `<span class="cli-num" title="Número do cliente">Nº ${String(codigo).padStart(3, '0')}</span>` : ''; }
 function regHtml(regime) { if (!regime) return ''; const rc = getRegimeCor(regime); return `<span class="reg-tag" style="background:${rc.bg};color:${rc.co}">${escH(REG_CURTO[regime] || regime)}</span>`; }
 function cliHtml(nome, codigo, regime) { return `<span class="cli-cel">${numHtml(codigo)}<span class="cli-nm">${escH(nome || '—')}</span>${regHtml(regime)}</span>`; }
@@ -2162,13 +2166,14 @@ function getRegimeCor(regime) {
 }
 
 function renderListaClientes(lista) {
-  const html = lista.length ? lista.map(c => {
+  ordemAlfa(lista, 'nome');
+  const html = lista.length ? lista.map((c, i) => {
     const ativa = c.situacao !== 'Inativa';
     const rc = getRegimeCor(c.regime);
     return `
     <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);transition:background .15s" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''">
       <div style="display:flex;align-items:center;gap:14px;flex:1;cursor:pointer" onclick="abrirCliente(${c.id})">
-        <span class="cli-num" title="Número do cliente">Nº ${String(c.codigo||'').padStart(3,'0')}</span>
+        ${posHtml(i)}<span class="cli-num" title="Número do cliente">Nº ${String(c.codigo||'').padStart(3,'0')}</span>
         <div title="${c.qtd_atraso>0?c.qtd_atraso+' obrigação(ões) em atraso':c.qtd_pendente>0?c.qtd_pendente+' obrigação(ões) pendente(s) no prazo':'Tudo em dia'}" style="width:10px;height:10px;border-radius:50%;background:${c.qtd_atraso>0?'var(--danger)':c.qtd_pendente>0?'var(--warn)':'var(--ok)'};flex-shrink:0"></div>
         <div style="flex:1">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -2438,11 +2443,12 @@ function renderFinanceiroLinhas(data) {
   const fb = document.getElementById('fin-busca')?.value || '', fr = document.getElementById('reg-fin')?.value || '';
   const rows = data.rows.filter(r => (!fr || r.regime === fr) && bateBusca(fb, r.nome, '', r.codigo));
   if (!rows.length) { document.getElementById('fin-tbody').innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente nesse filtro.</td></tr>`; return; }
-  document.getElementById('fin-tbody').innerHTML = rows.map(r => {
+  ordemAlfa(rows, 'nome');
+  document.getElementById('fin-tbody').innerHTML = rows.map((r, i) => {
     const pago = r.fin_status === 'Pago';
     const rc = getRegimeCor(r.regime);
     return `<tr>
-      <td>${numHtml(r.codigo)} <span class="cli-nm">${escH(r.nome)}</span></td>
+      <td>${posHtml(i)} ${numHtml(r.codigo)} <span class="cli-nm">${escH(r.nome)}</span></td>
       <td><span style="background:${rc.bg};color:${rc.co};padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">${r.regime}</span></td>
       <td style="font-weight:700;color:var(--gold)">${fmtR(r.honorario)}</td>
       <td>${pago?`<span class="sb sok">✓ Pago</span>`:`<span class="sb spe">⏳ Pendente</span>`}</td>
@@ -3036,11 +3042,12 @@ function imprimirRelatorio({ titulo, subtitulo = '', colunas, linhas = [], resum
   const w = window.open('', '_blank');
   if (!w) { toast('O navegador bloqueou a janela do relatório. Permita pop-ups para este site.', 'erro'); return; }
   const agora = new Date().toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  const th = colunas.map(c => `<th style="${c.w ? 'width:' + c.w : ''}">${escH(c.t)}</th>`).join('') + '<th style="width:62px;text-align:center">Conferido</th>';
+  let pos = 0;
+  const th = '<th style="width:34px">#</th>' + colunas.map(c => `<th style="${c.w ? 'width:' + c.w : ''}">${escH(c.t)}</th>`).join('') + '<th style="width:62px;text-align:center">Conferido</th>';
   const FEITO = ['Concluído', 'Pago', 'Confirmada', 'Retificada'];
-  const tr = l => '<tr>' + l.map((v, i) => `<td class="${colunas[i] && colunas[i].num ? 'num' : ''}">${escH(v == null || v === '' ? '—' : v)}</td>`).join('') + `<td class="ck">${l.some(v => FEITO.includes(String(v))) ? '☑' : '☐'}</td></tr>`;
+  const tr = l => '<tr><td class="num">' + (++pos) + '</td>' + l.map((v, i) => `<td class="${colunas[i] && colunas[i].num ? 'num' : ''}">${escH(v == null || v === '' ? '—' : v)}</td>`).join('') + `<td class="ck">${l.some(v => FEITO.includes(String(v))) ? '☑' : '☐'}</td></tr>`;
   const corpo = grupos
-    ? grupos.map(g => `<tr class="grp"><td colspan="${colunas.length + 1}">${escH(g.nome)} <span>(${g.linhas.length})</span></td></tr>` + g.linhas.map(tr).join('')).join('')
+    ? grupos.map(g => `<tr class="grp"><td colspan="${colunas.length + 2}">${escH(g.nome)} <span>(${g.linhas.length})</span></td></tr>` + g.linhas.map(tr).join('')).join('')
     : linhas.map(tr).join('');
   const total = grupos ? grupos.reduce((t, g) => t + g.linhas.length, 0) : linhas.length;
   w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${escH(titulo)}</title>
@@ -3071,7 +3078,7 @@ function imprimirRelatorio({ titulo, subtitulo = '', colunas, linhas = [], resum
 <header><div><h1>${escH(titulo)}</h1><div class="sub">${escH(subtitulo)}</div></div>
 <div class="meta">ContaFácil<br>Emitido em ${agora}<br>${total} registro(s)</div></header>
 ${resumo.length ? `<div class="resumo">${resumo.map(r => `<span>${escH(r[0])}: <b>${escH(r[1])}</b></span>`).join('')}</div>` : ''}
-<table><thead><tr>${th}</tr></thead><tbody>${corpo || `<tr><td colspan="${colunas.length + 1}">Nenhum registro.</td></tr>`}</tbody></table>
+<table><thead><tr>${th}</tr></thead><tbody>${corpo || `<tr><td colspan="${colunas.length + 2}">Nenhum registro.</td></tr>`}</tbody></table>
 <footer><div>Conferido por</div><div>Data da conferência: ____/____/________</div><div>Observações</div></footer>
 <script>setTimeout(function(){ window.print(); }, 400);<\/script>
 </body></html>`);
@@ -3466,13 +3473,13 @@ function renderOpcoes(semRecarregarTopo) {
   const tb = document.getElementById('opc-tbody');
   if (!opcDados.linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente na campanha ${OPC_ANO} ainda. Use “Trazer clientes do Simples”, “Vários de uma vez” ou “Adicionar à campanha”.</td></tr>`; return; }
   if (!linhas.length) { tb.innerHTML = `<tr><td colspan="7" class="empty">Nenhum cliente nesse filtro.</td></tr>`; return; }
-  tb.innerHTML = linhas.map(l => {
+  tb.innerHTML = linhas.map((l, i) => {
     let prazo = '<span style="color:var(--text3)">—</span>';
     const esp = opcEspecial(l);
     if (l.prazo_pendencia && !esp) { const d = diasP(l.prazo_pendencia); prazo = `<span class="sb ${d<=5?'sat':'spe'}">${fmtD(l.prazo_pendencia).slice(0,5)} · ${d<0?'vencido':d===0?'hoje':d+'d'}</span>`; }
     const dec = l.ibs_cbs !== 'A definir' && !esp ? `<span class="sb ${l.decisao==='A decidir'?'spe':'sok'}" style="cursor:pointer" title="Clique para ${l.decisao==='A decidir'?'marcar como confirmada':'voltar para a confirmar'}" onclick="event.stopPropagation();alternarConfirmacao(${l.id})">${escH(OPC_DEC_NOME[l.decisao]||l.decisao)}</span>` : '<span style="color:var(--text3)">—</span>';
     return `<tr class="${l.simples_status==='nao_iniciada'&&!esp?'opc-linha-urg':''}" style="cursor:pointer" onclick="abrirOpcEdicao(${l.id})">
-      <td><div style="font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${numHtml(l.cliente_codigo)}${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+(cnpjNorm(l.cnpj).length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
+      <td><div style="font-weight:600;color:var(--text);display:flex;align-items:center;gap:6px;flex-wrap:wrap">${posHtml(i)}${numHtml(l.cliente_codigo)}${escH(l.cliente_nome)}${l.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro'+(cnpjNorm(l.cnpj).length===14?'':' · sem CNPJ')+'</span>':''}</div><div style="font-size:11px;color:var(--text3)">${escH(l.cnpj)||''}</div></td>
       <td>${esp ? '<span style="color:var(--text3);font-size:12px">Não se aplica</span>' : `<span class="sb ${OPC_COR[l.simples_status]||'spe'}"><span class="dot"></span>${opcDados.status[l.simples_status]||l.simples_status}</span>`}</td>
       <td style="max-width:220px">${esp ? '<span style="color:var(--text3)">—</span>' : (escH(l.pendencia)||'<span style="color:var(--text3)">—</span>') + (l.pendencia_orgao?'<div style="font-size:11px;color:var(--text3)">'+escH(l.pendencia_orgao)+'</div>':'')}</td>
       <td>${prazo}</td>
@@ -3656,11 +3663,12 @@ function renderCct() {
   const rb = document.getElementById('reg-cct-box'); if (rb && !rb.innerHTML) rb.innerHTML = selRegimeHtml('reg-cct', 'renderCct()');
   const regC = document.getElementById('reg-cct')?.value || '';
   const l = cctDados.filter(x => (!cctFiltro || cctSituacao(x).k === cctFiltro) && (!regC || x.regime === regC) && bateBusca(busca, x.nome, x.cnpj, x.codigo));
-  document.getElementById('cct-tbody').innerHTML = l.length ? l.map(x => {
+  ordemAlfa(l, 'nome');
+  document.getElementById('cct-tbody').innerHTML = l.length ? l.map((x, i) => {
     const s = cctSituacao(x);
     const db = x.data_base ? `<div style="font-size:11px;color:var(--text3)">Data-base: ${escH(x.data_base)}</div>` : '';
     return `<tr>
-      <td>${cliHtml(x.nome, x.codigo, x.regime)}<div style="font-size:11px;color:var(--text3)">${escH(x.cnpj || 'sem CNPJ')}${x.tem_folha ? '' : ' · incluído manualmente'}</div></td>
+      <td>${posHtml(i)} ${cliHtml(x.nome, x.codigo, x.regime)}<div style="font-size:11px;color:var(--text3)">${escH(x.cnpj || 'sem CNPJ')}${x.tem_folha ? '' : ' · incluído manualmente'}</div></td>
       <td style="white-space:normal;max-width:260px">${x.cnae_descricao ? `${escH(x.cnae_descricao)}<div style="font-size:11px;color:var(--text3)">${fmtCnae(x.cnae)} · ${escH(x.municipio || '')}/${escH(x.uf || '')}</div>` : '<span style="color:var(--text3)">—</span>'}</td>
       <td style="white-space:normal;max-width:220px">${escH(x.sindicato_laboral || '—')}${x.registro_mte ? `<div style="font-size:11px;color:var(--text3)">${escH(x.registro_mte)}</div>` : ''}</td>
       <td>${x.vigencia_fim ? `${fmtD(x.vigencia_inicio)} a ${fmtD(x.vigencia_fim)}` : '—'}${db}</td>
