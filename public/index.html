@@ -3065,7 +3065,8 @@ async function relatorioEmpresas(lista) {
     const comp = competenciaAtualTexto();
     const feitasComp = ts.filter(t => t.status === 'Concluído' && t.competencia === comp);
     const o = opcPorCli[c.id];
-    const linhaT = t => `<tr><td>${e(t.nome)}</td><td class="n">${e(t.competencia || '—')}</td><td class="n">${relData(t.vencimento)}</td><td>${e(t.status)}</td><td>${e(t.responsavel || '')}</td><td class="ck">☐</td></tr>`;
+    const linhaT = t => { const ok = t.status === 'Concluído'; return `<tr class="${ok ? 'ok' : ''}"><td>${e(t.nome)}</td><td class="n">${e(t.competencia || '—')}</td><td class="n">${relData(t.vencimento)}</td><td>${e(t.status)}</td><td>${e(t.responsavel || '')}</td><td class="ck">${ok ? '☑' : '☐'}</td></tr>`; };
+    const lista = abertas.concat(feitasComp).sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
     return `<section class="pg">
       <header><img src="${location.origin}/logo-rxm.png" alt="RXM Contabilidade"><div class="tt"><h1>${e(c.nome)}</h1>
         <div class="sub">Nº ${relNum(c.codigo)} · ${e(c.cnpj || 'Sem CNPJ')} · ${e(c.regime || '—')}</div></div>
@@ -3081,10 +3082,9 @@ async function relatorioEmpresas(lista) {
         ${Number(c.elevador) ? `<div><b>Empresa de elevadores</b>Sim</div><div><b>Seguro de vida</b>${sim(c.seguro_vida)}</div><div><b>Comprovante Atlas</b>${sim(c.comprovante_atlas)}</div>` : ''}
         ${o ? `<div><b>Opção ${OPC_ANO}</b>${e((OPC_IBS_NOME[o.ibs_cbs] || o.ibs_cbs))}${opcEspecial(o) || o.ibs_cbs === 'A definir' ? '' : ' · ' + e(OPC_DEC_NOME[o.decisao] || o.decisao)}</div>` : ''}
       </div>
-      <h2>Obrigações em aberto <span>(${abertas.length})</span></h2>
+      <h2>Obrigações <span>(${abertas.length} em aberto · ${feitasComp.length} feita(s) na competência ${e(comp)})</span></h2>
       <table><thead><tr><th>Obrigação</th><th style="width:80px">Comp.</th><th style="width:84px">Vencimento</th><th style="width:96px">Status</th><th style="width:110px">Responsável</th><th style="width:60px">Feito</th></tr></thead>
-        <tbody>${abertas.length ? abertas.map(linhaT).join('') : '<tr><td colspan="6">Nenhuma obrigação em aberto.</td></tr>'}</tbody></table>
-      ${feitasComp.length ? `<h2>Concluídas na competência ${e(comp)} <span>(${feitasComp.length})</span></h2><p class="feitas">${feitasComp.map(t => e(t.nome)).join(' · ')}</p>` : ''}
+        <tbody>${lista.length ? lista.map(linhaT).join('') : '<tr><td colspan="6">Nenhuma obrigação.</td></tr>'}</tbody></table>
       <h2>Anotações</h2><div class="linhas">${'<i></i>'.repeat(6)}</div>
       <footer><div>Conferido por</div><div>Data: ____/____/________</div></footer>
     </section>`;
@@ -3107,7 +3107,7 @@ async function relatorioEmpresas(lista) {
   table { width: 100%; border-collapse: collapse; }
   th { background: #001483; color: #fff; text-align: left; padding: 5px 6px; font-size: 9px; text-transform: uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   td { padding: 5px 6px; border-bottom: 1px solid #dde1ec; } td.n { white-space: nowrap; } td.ck { text-align: center; font-size: 14px; }
-  tr { page-break-inside: avoid; } .feitas { margin: 0; color: #4b5368; }
+  tr { page-break-inside: avoid; } tr.ok td { color: #166534; } tr.ok td.ck { font-weight: 700; }
   .linhas i { display: block; border-bottom: 1px solid #c3c8d6; height: 22px; }
   footer { margin-top: 22px; display: flex; gap: 40px; color: #4b5368; } footer div { flex: 1; border-top: 1px solid #8a91a5; padding-top: 4px; }
   .barra { background: #e8ecfb; border: 1px solid #b9c4f5; padding: 8px 12px; margin-bottom: 12px; border-radius: 8px; display: flex; gap: 10px; align-items: center; }
