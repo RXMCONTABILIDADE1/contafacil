@@ -7,6 +7,11 @@ const opc = require('../services/opcoes');
 const bcrypt = require('bcryptjs');
 const { consultarCnpj, cnpjValido, normCnpj, fmtCnpj } = require('../services/cnpj');
 const { listarRetificacoes } = require('../services/retificacoes');
+const prazos = require('../services/prazos');
+const { hojeBR } = prazos;
+const { atualizarAtrasos } = require('../services/rotina');
+const { meioDeEnvio, enviarAlertaDiario } = require('../services/email');
+const { removerDuplicatas, criarIndicesUnicos, pool } = require('../db/database');
 
 // Competência retroativa: a competência MM/AAAA vence no mês seguinte.
 // vencCompetencia(9, 2026, 20) -> '2026-10-20' (dia ajustado ao último dia do mês, se preciso)
@@ -27,11 +32,16 @@ function competenciaAtual() {
 // TAREFAS
 router.get('/tarefas', async (req, res) => {
   try {
-    const { regime, status } = req.query;
-    let sql = `SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id WHERE 1=1`;
+    const { regime, status, cliente_id, competencia, de, ate } = req.query;
+    // Só tarefas de clientes ativos (cliente inativado guarda o histórico, mas sai das listas)
+    let sql = `SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime FROM tarefas t JOIN clientes c ON t.cliente_id=c.id AND c.ativo=1 WHERE 1=1`;
     const params = [];
     if (regime && regime !== 'todos') { sql += ' AND t.regime=?'; params.push(regime); }
     if (status && status !== 'todos') { sql += ' AND t.status=?'; params.push(status); }
+    if (cliente_id) { sql += ' AND t.cliente_id=?'; params.push(Number(cliente_id)); }
+    if (competencia) { sql += ' AND t.competencia=?'; params.push(String(competencia)); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(de || '')) { sql += ' AND t.vencimento>=?'; params.push(de); }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(ate || '')) { sql += ' AND t.vencimento<=?'; params.push(ate); }
     sql += ' ORDER BY t.vencimento ASC';
     res.json(await all(sql, params));
   } catch(e) { res.status(500).json({erro: e.message}); }
@@ -39,8 +49,8 @@ router.get('/tarefas', async (req, res) => {
 
 router.get('/tarefas/urgentes', async (req, res) => {
   try {
-    const limite = new Date(); limite.setDate(limite.getDate()+7);
-    const rows = await all(`SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id WHERE t.status!='Concluído' AND (t.vencimento<=? OR t.status='Em atraso') ORDER BY t.vencimento ASC LIMIT 20`, [limite.toISOString().split('T')[0]]);
+    const limite = prazos.somaDias(hojeBR(), 7);
+    const rows = await all(`SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime FROM tarefas t JOIN clientes c ON t.cliente_id=c.id AND c.ativo=1 WHERE t.status!='Concluído' AND (t.vencimento<=? OR t.status='Em atraso') ORDER BY t.vencimento ASC LIMIT 20`, [limite]);
     res.json(rows);
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
@@ -57,13 +67,16 @@ router.post('/tarefas', async (req, res) => {
   try {
     const { nome, cliente_id, regime, vencimento, status, responsavel, observacoes, competencia } = req.body;
     if (!nome || !cliente_id || !vencimento) return res.status(400).json({erro:'Campos obrigatórios faltando'});
-    const hoje = new Date().toISOString().split('T')[0];
+    const hoje = hojeBR();
     const statusFinal = status || (vencimento < hoje ? 'Em atraso' : 'Pendente');
     const result = await run('INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,responsavel,observacoes,competencia) VALUES (?,?,?,?,?,?,?,?) RETURNING id',
       [nome, cliente_id, regime||'Simples Nacional', vencimento, statusFinal, responsavel||'', observacoes||'', competencia||'']);
     const newId = result.lastID || result.rows?.[0]?.id;
     res.json({id: newId, mensagem:'Tarefa criada'});
-  } catch(e) { res.status(500).json({erro: e.message}); }
+  } catch(e) {
+    if (e.code === '23505') return res.status(409).json({erro: 'Esse cliente já tem essa obrigação nessa competência.'});
+    res.status(500).json({erro: e.message});
+  }
 });
 
 router.put('/tarefas/:id', async (req, res) => {
@@ -71,15 +84,72 @@ router.put('/tarefas/:id', async (req, res) => {
     const { nome, vencimento, status, responsavel, observacoes, competencia, regime } = req.body;
     await run('UPDATE tarefas SET nome=?,vencimento=?,status=?,responsavel=?,observacoes=?,competencia=?,regime=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?',
       [nome, vencimento, status, responsavel||'', observacoes||'', competencia||'', regime, req.params.id]);
+    await atualizarAtrasos({ forcar: true });
     res.json({mensagem:'Tarefa atualizada'});
-  } catch(e) { res.status(500).json({erro: e.message}); }
+  } catch(e) {
+    if (e.code === '23505') return res.status(409).json({erro: 'Esse cliente já tem essa obrigação nessa competência.'});
+    res.status(500).json({erro: e.message});
+  }
 });
 
 router.patch('/tarefas/:id/status', async (req, res) => {
   try {
     const { status } = req.body;
-    await run('UPDATE tarefas SET status=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?', [status, req.params.id]);
+    if (status === 'Concluído') {
+      // Guarda a data da entrega (não sobrescreve se já tinha)
+      await run(`UPDATE tarefas SET status='Concluído', entrega_em=COALESCE(entrega_em, ?::date), atualizado_em=CURRENT_TIMESTAMP WHERE id=?`, [hojeBR(), req.params.id]);
+    } else {
+      await run('UPDATE tarefas SET status=?,atualizado_em=CURRENT_TIMESTAMP WHERE id=?', [status, req.params.id]);
+      await atualizarAtrasos({ forcar: true });
+    }
     res.json({mensagem:'Status atualizado'});
+  } catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+// BAIXA EM LOTE (tela Competência): conclui várias de uma vez, com data e recibo opcionais
+router.post('/tarefas/concluir-lote', async (req, res) => {
+  try {
+    const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).map(Number).filter(n => n > 0);
+    if (!ids.length) return res.status(400).json({erro: 'Nenhuma obrigação selecionada.'});
+    if (ids.length > 1000) return res.status(400).json({erro: 'Selecione no máximo 1000 de uma vez.'});
+    const data = /^\d{4}-\d{2}-\d{2}$/.test(req.body.entrega_em || '') ? req.body.entrega_em : hojeBR();
+    const recibo = String(req.body.recibo || '').trim().slice(0, 120) || null;
+    const r = await run(`UPDATE tarefas SET status='Concluído', entrega_em=?::date, entrega_recibo=COALESCE(?, entrega_recibo), atualizado_em=CURRENT_TIMESTAMP
+                         WHERE id = ANY(?::int[]) AND status<>'Concluído'`, [data, recibo, ids]);
+    res.json({mensagem: `${r.changes} obrigação(ões) concluída(s)`, concluidas: r.changes});
+  } catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+// Desfaz a baixa: volta para Pendente (ou Em atraso, se já venceu)
+router.post('/tarefas/reabrir-lote', async (req, res) => {
+  try {
+    const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).map(Number).filter(n => n > 0);
+    if (!ids.length) return res.status(400).json({erro: 'Nenhuma obrigação selecionada.'});
+    const r = await run(`UPDATE tarefas SET status = CASE WHEN vencimento < ?::date THEN 'Em atraso' ELSE 'Pendente' END,
+                         entrega_em=NULL, entrega_recibo=NULL, atualizado_em=CURRENT_TIMESTAMP WHERE id = ANY(?::int[]) AND status='Concluído'`, [hojeBR(), ids]);
+    res.json({mensagem: `${r.changes} obrigação(ões) reaberta(s)`, reabertas: r.changes});
+  } catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+// TELA COMPETÊNCIA: clientes x obrigações de uma competência (MM/AAAA)
+router.get('/competencia', async (req, res) => {
+  try {
+    const comp = /^\d{2}\/\d{4}$/.test(req.query.comp || '') ? req.query.comp : competenciaAtual().texto;
+    const linhas = await all(`SELECT t.id, t.nome, t.status, to_char(t.vencimento,'YYYY-MM-DD') AS vencimento,
+        to_char(t.entrega_em,'YYYY-MM-DD') AS entrega_em, t.entrega_recibo, t.ret_status,
+        c.id AS cliente_id, c.nome AS cliente_nome, c.codigo AS cliente_codigo, c.regime AS cliente_regime
+      FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1
+      WHERE t.competencia=? ORDER BY c.nome, t.vencimento`, [comp]);
+    // Ordem das colunas: pelo vencimento mais cedo de cada obrigação
+    const ordem = {};
+    for (const l of linhas) if (!ordem[l.nome] || l.vencimento < ordem[l.nome]) ordem[l.nome] = l.vencimento;
+    const obrigacoes = Object.keys(ordem).sort((a, b) => ordem[a].localeCompare(ordem[b]) || a.localeCompare(b));
+    const porCliente = new Map();
+    for (const l of linhas) {
+      if (!porCliente.has(l.cliente_id)) porCliente.set(l.cliente_id, { id: l.cliente_id, nome: l.cliente_nome, codigo: l.cliente_codigo, regime: l.cliente_regime, tarefas: {} });
+      porCliente.get(l.cliente_id).tarefas[l.nome] = { id: l.id, status: l.status, vencimento: l.vencimento, entrega_em: l.entrega_em, recibo: l.entrega_recibo, ret: l.ret_status };
+    }
+    res.json({ competencia: comp, atual: competenciaAtual().texto, hoje: hojeBR(), obrigacoes, vencimentos: ordem, clientes: [...porCliente.values()] });
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 
@@ -212,13 +282,22 @@ router.get('/clientes', async (req, res) => {
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 
-// Cria o cliente e gera as obrigações do regime (usada pelo cadastro manual e pela importação em massa)
-// Obrigações de folha (cliente com funcionários)
-const obrigacoesFolha = v => [
-  {nome:'Folha de Pagamento', venc:v(5)},
-  {nome:'e-Social', venc:v(15)},          // fechamento dos eventos periódicos
-  {nome:'FGTS (GRF)', venc:v(20)},        // FGTS Digital: dia 20 (Lei 14.438/2022)
-];
+// Cria as obrigações que faltam de um cliente numa competência (regras em services/prazos.js).
+// Não duplica: se já existe a mesma obrigação na mesma competência, pula.
+async function criarObrigacoesCliente(cliente, mes, ano) {
+  const competencia = `${String(mes).padStart(2,'0')}/${ano}`;
+  const hoje = hojeBR();
+  let criadas = 0, ignoradas = 0;
+  for (const ob of prazos.obrigacoesDoCliente(cliente, mes, ano)) {
+    const existe = await get('SELECT id FROM tarefas WHERE cliente_id=? AND nome=? AND competencia=?', [cliente.id, ob.nome, competencia]);
+    if (existe) { ignoradas++; continue; }
+    const r = await run(`INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,competencia) VALUES (?,?,?,?,?,?)
+                         ON CONFLICT DO NOTHING RETURNING id`,
+      [ob.nome, cliente.id, cliente.regime, ob.venc, ob.venc < hoje ? 'Em atraso' : 'Pendente', competencia]);
+    if (r.changes) criadas++; else ignoradas++;
+  }
+  return { criadas, ignoradas };
+}
 const semAcentoNome = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 // Procura cliente ativo com o mesmo CNPJ ou o mesmo nome (ignora acento, caixa e pontuação)
 async function clienteRepetido(nome, cnpj, ignorarId) {
@@ -255,34 +334,14 @@ async function criarCliente({ nome, cnpj, regime, segmento, responsavel, email, 
     let campanha = null;
     try { campanha = await incluirNaCampanha(anoCampanha, { cliente_id: clienteId }); } catch (e) { console.error('Campanha opções:', e.message); }
 
-    const hoje = new Date();
-    const mes = String(hoje.getMonth()+1).padStart(2,'0');   // mês atual: usado só nos honorários
-    const ano = hoje.getFullYear();
+    const mesRef = hojeBR().slice(0, 7);                     // mês atual: usado só nos honorários
     const comp = competenciaAtual();                          // obrigações: competência do mês anterior
-    const competencia = comp.texto;
-    const v = dia => vencCompetencia(comp.mes, comp.ano, dia);
-    const obrigacoes = [];
-    if(regime === 'MEI') obrigacoes.push({nome:'DAS-MEI', venc:v(20)});
-    if(regime === 'Simples Nacional') {
-      obrigacoes.push({nome:'DAS — Guia Simples Nacional', venc:v(20)});
-      obrigacoes.push({nome:'PGDAS-D', venc:v(20)});
-    }
-    if(regime === 'Lucro Presumido' || regime === 'Lucro Real') {
-      obrigacoes.push({nome:'DCTF Mensal', venc:v(15)});
-      obrigacoes.push({nome:'DARF PIS/COFINS', venc:v(25)});
-      obrigacoes.push({nome:'IRPJ/CSLL — Estimativa', venc:v(30)});
-    }
-    if(folha) obrigacoes.push(...obrigacoesFolha(v));
-    for(const ob of obrigacoes) {
-      await run('INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,competencia) VALUES (?,?,?,?,?,?) RETURNING id',
-        [ob.nome, clienteId, regime, ob.venc, 'Pendente', competencia]);
-    }
+    const { criadas } = await criarObrigacoesCliente({ id: clienteId, regime, tem_folha: folha ? 1 : 0 }, comp.mes, comp.ano);
     if(honorario && honorario > 0) {
-      const mesRef = `${ano}-${mes}`;
-      await run('INSERT INTO financeiro (cliente_id,mes_referencia,valor,status) VALUES (?,?,?,?) RETURNING id',
+      await run('INSERT INTO financeiro (cliente_id,mes_referencia,valor,status) VALUES (?,?,?,?) ON CONFLICT DO NOTHING RETURNING id',
         [clienteId, mesRef, honorario, 'Pendente']);
     }
-    return {id: clienteId, mensagem:'Cliente cadastrado', obrigacoes_criadas: obrigacoes.length, campanha_opcoes: campanha ? anoCampanha : null};
+    return {id: clienteId, mensagem:'Cliente cadastrado', obrigacoes_criadas: criadas, campanha_opcoes: campanha ? anoCampanha : null};
 }
 
 router.post('/clientes', async (req, res) => {
@@ -345,12 +404,9 @@ router.put('/clientes/:id', async (req, res) => {
       await run('UPDATE clientes SET tem_folha=?, elevador=?, seguro_vida=?, comprovante_atlas=? WHERE id=?',
         [folha?1:0, elev?1:0, (elev&&req.body.seguro_vida)?1:0, (elev&&req.body.comprovante_atlas)?1:0, req.params.id]);
       // Passou a ter funcionários: cria a folha da competência atual (se ainda não existir)
-      if (folha && antes && !antes.tem_folha) {
+      if (folha && antes && !Number(antes.tem_folha)) {
         const comp = competenciaAtual();
-        for (const ob of obrigacoesFolha(dia => vencCompetencia(comp.mes, comp.ano, dia))) {
-          const existe = await get('SELECT id FROM tarefas WHERE cliente_id=? AND nome=? AND competencia=?', [req.params.id, ob.nome, comp.texto]);
-          if (!existe) { await run('INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,competencia) VALUES (?,?,?,?,?,?) RETURNING id', [ob.nome, req.params.id, regime, ob.venc, 'Pendente', comp.texto]); folhaCriadas++; }
-        }
+        folhaCriadas = (await criarObrigacoesCliente({ id: Number(req.params.id), regime, tem_folha: 1 }, comp.mes, comp.ano)).criadas;
       }
     }
     // Salvar pelo cadastro completo tira a marca de pré-cadastro quando o CNPJ foi informado
@@ -359,12 +415,32 @@ router.put('/clientes/:id', async (req, res) => {
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 
+// Inativar (não apaga nada): o cliente sai das listas, mas tarefas, entregas e honorários ficam guardados.
 router.delete('/clientes/:id', async (req, res) => {
   try {
-    await run('DELETE FROM tarefas WHERE cliente_id=?', [req.params.id]);
-    await run('DELETE FROM financeiro WHERE cliente_id=?', [req.params.id]);
-    await run('UPDATE clientes SET ativo=0 WHERE id=?', [req.params.id]);
-    res.json({mensagem:'Cliente removido'});
+    await run('UPDATE clientes SET ativo=0, inativado_em=CURRENT_TIMESTAMP WHERE id=?', [req.params.id]);
+    res.json({mensagem:'Cliente inativado. O histórico foi mantido e ele pode ser reativado em Clientes > Inativos.'});
+  } catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+router.get('/clientes/inativos', async (req, res) => {
+  try {
+    res.json(await all(`SELECT c.id, c.codigo, c.nome, c.cnpj, c.regime, to_char(c.inativado_em,'YYYY-MM-DD') AS inativado_em,
+        (SELECT COUNT(*)::int FROM tarefas t WHERE t.cliente_id=c.id) AS qtd_tarefas,
+        (SELECT COUNT(*)::int FROM financeiro f WHERE f.cliente_id=c.id) AS qtd_financeiro
+      FROM clientes c WHERE c.ativo=0 ORDER BY c.nome`));
+  } catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+router.post('/clientes/:id/reativar', async (req, res) => {
+  try {
+    const c = await get('SELECT id, nome, cnpj FROM clientes WHERE id=? AND ativo=0', [req.params.id]);
+    if (!c) return res.status(404).json({erro: 'Cliente inativo não encontrado.'});
+    const rep = await clienteRepetido(c.nome, c.cnpj, c.id);
+    if (rep) return res.status(409).json({erro: msgRepetido(rep).replace('Cadastro não feito.', 'Reativação não feita.')});
+    await run('UPDATE clientes SET ativo=1, inativado_em=NULL WHERE id=?', [c.id]);
+    await atualizarAtrasos({ forcar: true });
+    res.json({mensagem: `${c.nome} reativado`});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 
@@ -388,7 +464,7 @@ router.get('/agenda', async (req, res) => {
     const tarefasHoje = await all(`
       SELECT t.*, c.nome as cliente_nome, c.codigo as cliente_codigo, c.regime as cliente_regime
       FROM tarefas t
-      LEFT JOIN clientes c ON t.cliente_id = c.id
+      JOIN clientes c ON t.cliente_id = c.id AND c.ativo = 1
       WHERE t.vencimento = ? AND t.status != 'Concluído'
       AND t.id NOT IN (SELECT tarefa_id FROM agenda WHERE tarefa_id IS NOT NULL AND data = ?)
     `, [dataFiltro, dataFiltro]);
@@ -459,9 +535,13 @@ router.get('/fin-senha/status', async (req, res) => {
 
 router.post('/fin-senha/entrar', async (req, res) => {
   try {
+    const t = req.app.locals.tentativas;
+    const min = t && t.bloqueado(req, 'financeiro');
+    if (min) return res.status(429).json({ erro: `Muitas tentativas. Tente de novo em ${min} minuto(s).` });
     const hash = await senhaFinHash();
     if (!hash) return res.status(400).json({ erro: 'Crie a senha do financeiro primeiro.' });
-    if (!bcrypt.compareSync(String(req.body.senha || ''), hash)) return res.status(400).json({ erro: 'Senha incorreta.' });
+    if (!(await bcrypt.compare(String(req.body.senha || ''), hash))) { t && t.registrarErro(req, 'financeiro'); return res.status(400).json({ erro: 'Senha incorreta.' }); }
+    t && t.limparErros(req, 'financeiro');
     liberarFin(req); res.json({ ok: true });
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
@@ -489,13 +569,15 @@ router.post('/fin-senha/bloquear', (req, res) => { req.session.finAte = 0; res.j
 // FINANCEIRO
 router.get('/financeiro', async (req, res) => {
   try {
-    const mes = req.query.mes || new Date().toISOString().slice(0,7);
+    const mes = /^\d{4}-\d{2}$/.test(req.query.mes || '') ? req.query.mes : hojeBR().slice(0,7);
+    // Valor do mês = o que foi lançado naquele mês (um reajuste depois não muda o passado).
+    // Entram os clientes ativos com honorário e qualquer cliente que tenha lançamento no mês (mesmo inativado depois).
     const rows = await all(`
-      SELECT c.id as cliente_id, c.nome, c.codigo, c.regime, c.honorario,
+      SELECT c.id as cliente_id, c.nome, c.codigo, c.regime, COALESCE(f.valor, c.honorario) AS honorario, c.honorario AS honorario_atual, c.ativo,
         f.id as fin_id, f.status as fin_status, f.valor as fin_valor, f.data_pagamento, f.observacao
       FROM clientes c
       LEFT JOIN financeiro f ON f.cliente_id=c.id AND f.mes_referencia=?
-      WHERE c.ativo=1 AND c.honorario > 0
+      WHERE (c.ativo=1 AND c.honorario > 0) OR f.id IS NOT NULL
       ORDER BY c.nome`, [mes]);
     const total = rows.reduce((s,r) => s + (parseFloat(r.honorario)||0), 0);
     const recebido = rows.filter(r=>r.fin_status==='Pago').reduce((s,r) => s + (parseFloat(r.fin_valor||r.honorario)||0), 0);
@@ -506,6 +588,7 @@ router.get('/financeiro', async (req, res) => {
 router.post('/financeiro/pagar', async (req, res) => {
   try {
     const { cliente_id, mes_referencia, valor, observacao } = req.body;
+    if (!/^\d{4}-\d{2}$/.test(mes_referencia || '')) return res.status(400).json({erro:'Mês inválido'});
     const existing = await get('SELECT id FROM financeiro WHERE cliente_id=? AND mes_referencia=?', [cliente_id, mes_referencia]);
     if(existing) {
       await run('UPDATE financeiro SET status=?,valor=?,data_pagamento=CURRENT_DATE,observacao=? WHERE id=?',
@@ -530,14 +613,15 @@ router.post('/financeiro/cancelar', async (req, res) => {
 router.post('/financeiro/gerar-mes', async (req, res) => {
   try {
     const { mes_referencia } = req.body;
+    if (!/^\d{4}-\d{2}$/.test(mes_referencia || '')) return res.status(400).json({erro:'Mês inválido'});
     const clientes = await all('SELECT id, honorario FROM clientes WHERE ativo=1 AND honorario > 0');
     let criados = 0;
     for(const c of clientes) {
       const existing = await get('SELECT id FROM financeiro WHERE cliente_id=? AND mes_referencia=?', [c.id, mes_referencia]);
       if(!existing) {
-        await run('INSERT INTO financeiro (cliente_id,mes_referencia,valor,status) VALUES (?,?,?,?) RETURNING id',
+        const r = await run('INSERT INTO financeiro (cliente_id,mes_referencia,valor,status) VALUES (?,?,?,?) ON CONFLICT DO NOTHING RETURNING id',
           [c.id, mes_referencia, c.honorario, 'Pendente']);
-        criados++;
+        if (r.changes) criados++;
       }
     }
     res.json({mensagem:`${criados} registros criados para ${mes_referencia}`});
@@ -569,8 +653,17 @@ router.post('/notificacoes/ler-todas', async (req, res) => {
 
 // CONFIG EMAIL
 router.get('/config-email', async (req, res) => {
-  try { res.json(await get('SELECT * FROM config_email WHERE id=1')); }
-  catch(e) { res.status(500).json({erro: e.message}); }
+  try {
+    const cfg = await get(`SELECT *, to_char(ultimo_envio_em AT TIME ZONE 'America/Sao_Paulo','DD/MM/YYYY HH24:MI') AS ultimo_envio_fmt FROM config_email WHERE id=1`);
+    res.json({ ...cfg, meio_envio: meioDeEnvio() });
+  } catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+router.post('/config-email/enviar-agora', async (req, res) => {
+  try {
+    const r = await enviarAlertaDiario({ forcar: true });
+    res.json({ mensagem: r.enviado ? `Resumo enviado para ${r.destino} (${r.quantidade} obrigações)` : r.motivo, ...r });
+  } catch(e) { res.status(500).json({erro: e.message}); }
 });
 
 router.put('/config-email', async (req, res) => {
@@ -595,23 +688,20 @@ router.post('/config-email/testar', async (req, res) => {
 router.get('/dashboard', async (req, res) => {
   try {
     const [total,atraso,pendente,concluido,andamento,clientes_sn,clientes_lp,nao_lidas] = await Promise.all([
-      get("SELECT COUNT(*) as c FROM tarefas"),
-      get("SELECT COUNT(*) as c FROM tarefas WHERE status='Em atraso'"),
-      get("SELECT COUNT(*) as c FROM tarefas WHERE status='Pendente'"),
-      get("SELECT COUNT(*) as c FROM tarefas WHERE status='Concluído'"),
-      get("SELECT COUNT(*) as c FROM tarefas WHERE status='Em andamento'"),
+      get("SELECT COUNT(*)::int as c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1"),
+      get("SELECT COUNT(*)::int as c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.status='Em atraso'"),
+      get("SELECT COUNT(*)::int as c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.status='Pendente'"),
+      get("SELECT COUNT(*)::int as c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.status='Concluído'"),
+      get("SELECT COUNT(*)::int as c FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.status='Em andamento'"),
       get("SELECT COUNT(*) as c FROM clientes WHERE regime='Simples Nacional' AND ativo=1"),
       get("SELECT COUNT(*) as c FROM clientes WHERE regime='Lucro Presumido' AND ativo=1"),
       get("SELECT COUNT(*) as c FROM notificacoes WHERE lida=0"),
     ]);
     // Visão do mês corrente (competência MM/AAAA) e da carteira
-    const agora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }));
     const competencia = competenciaAtual().texto;   // competência trabalhada agora (mês anterior)
-    const hojeIso = `${agora.getFullYear()}-${String(agora.getMonth()+1).padStart(2,'0')}-${String(agora.getDate()).padStart(2,'0')}`;
-    const em7 = new Date(agora); em7.setDate(em7.getDate() + 7);
-    const em7Iso = `${em7.getFullYear()}-${String(em7.getMonth()+1).padStart(2,'0')}-${String(em7.getDate()).padStart(2,'0')}`;
-    const em30 = new Date(agora); em30.setDate(em30.getDate() + 30);
-    const em30Iso = `${em30.getFullYear()}-${String(em30.getMonth()+1).padStart(2,'0')}-${String(em30.getDate()).padStart(2,'0')}`;
+    const hojeIso = hojeBR();
+    const em7Iso = prazos.somaDias(hojeIso, 7);
+    const em30Iso = prazos.somaDias(hojeIso, 30);
     const [mesStatus, mesObrig, cliAtraso, regimes, ativos, pre, semana] = await Promise.all([
       all(`SELECT t.status, COUNT(*)::int AS qtd FROM tarefas t JOIN clientes c ON c.id=t.cliente_id AND c.ativo=1 WHERE t.competencia=? GROUP BY t.status`, [competencia]),
       all(`SELECT t.nome, COUNT(*)::int AS total, SUM(CASE WHEN t.status='Concluído' THEN 1 ELSE 0 END)::int AS feitas,
@@ -636,97 +726,46 @@ router.get('/dashboard', async (req, res) => {
     res.json({total:total.c,atraso:atraso.c,pendente:pendente.c,concluido:concluido.c,andamento:andamento.c,clientes_sn:clientes_sn.c,clientes_lp:clientes_lp.c,nao_lidas:nao_lidas.c,
       retificar, retificar_total: retTotal.c,
       competencia, mes_status: mesStatus, mes_obrigacoes: mesObrig, clientes_atraso: cliAtraso, regimes,
-      clientes_ativos: ativos.c, pre_cadastros: pre.c, vencem_7_dias: semana.c, sst});
+      clientes_ativos: ativos.c, pre_cadastros: pre.c, vencem_7_dias: semana.c, sst, avisos_sistema: await avisosSistema()});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
-// OBRIGAÇÕES RECORRENTES
+// OBRIGAÇÕES RECORRENTES — regras em services/prazos.js
 router.post('/obrigacoes/gerar-mes', async (req, res) => {
   try {
-    const { mes, ano } = req.body;
+    const mes = Number(req.body.mes), ano = Number(req.body.ano);
+    if (!(mes >= 1 && mes <= 12) || !(ano >= 2020 && ano <= 2100)) return res.status(400).json({erro:'Competência inválida'});
     // mes/ano = COMPETÊNCIA; os vencimentos caem no mês seguinte
-    const mesStr = String(mes).padStart(2,'0');
-    const competencia = `${mesStr}/${ano}`;
-    const v = dia => vencCompetencia(mes, ano, dia);
+    const competencia = `${String(mes).padStart(2,'0')}/${ano}`;
     const clientes = await all('SELECT * FROM clientes WHERE ativo=1 AND COALESCE(pre_cadastro,0)=0');
-    let criadas = 0;
-    let ignoradas = 0;
-
-    for(const c of clientes) {
-      const obrigacoes = [];
-
-      if(c.regime === 'MEI') {
-        obrigacoes.push({nome:'DAS-MEI', venc:v(20)});
-        obrigacoes.push({nome:'DASN-SIMEI', venc:v(31)});
-      }
-      if(c.regime === 'Simples Nacional') {
-        obrigacoes.push({nome:'DAS — Guia Simples Nacional', venc:v(20)});
-        obrigacoes.push({nome:'PGDAS-D', venc:v(20)});
-      }
-      if(c.regime === 'Lucro Presumido' || c.regime === 'Lucro Real') {
-        obrigacoes.push({nome:'DCTF Mensal', venc:v(15)});
-        obrigacoes.push({nome:'DARF PIS/COFINS', venc:v(25)});
-        obrigacoes.push({nome:'IRPJ/CSLL — Estimativa', venc:v(30)});
-        obrigacoes.push({nome:'SPED Contribuições', venc:v(10)});
-      }
-      if(c.regime === 'Associação') {
-        obrigacoes.push({nome:'DCTF Mensal', venc:v(15)});
-      }
-
-      // Folha de pagamento: cliente marcado com funcionários
-      if (c.tem_folha) obrigacoes.push(...obrigacoesFolha(v));
-
-      for(const ob of obrigacoes) {
-        // Verificar se já existe para esse cliente/mês/obrigação
-        const existe = await get(
-          'SELECT id FROM tarefas WHERE cliente_id=? AND nome=? AND competencia=?',
-          [c.id, ob.nome, competencia]
-        );
-        if(!existe) {
-          await run(
-            'INSERT INTO tarefas (nome,cliente_id,regime,vencimento,status,competencia) VALUES (?,?,?,?,?,?) RETURNING id',
-            [ob.nome, c.id, c.regime, ob.venc, 'Pendente', competencia]
-          );
-          criadas++;
-        } else {
-          ignoradas++;
-        }
-      }
+    let criadas = 0, ignoradas = 0;
+    for (const c of clientes) {
+      const r = await criarObrigacoesCliente(c, mes, ano);
+      criadas += r.criadas; ignoradas += r.ignoradas;
     }
-
-    res.json({
-      mensagem: `✅ ${criadas} obrigações criadas para ${competencia}`,
-      criadas,
-      ignoradas,
-      clientes: clientes.length
-    });
+    res.json({ mensagem: `✅ ${criadas} obrigações criadas para ${competencia}`, criadas, ignoradas, clientes: clientes.length });
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
-// LIMPAR DUPLICATAS
+
+// Referência das regras (tela "Obrigações")
+router.get('/obrigacoes/referencia', (req, res) => res.json(prazos.referencia()));
+
+// LIMPAR DUPLICATAS — mantém a melhor (concluída, com recibo ou documento) e cria a trava contra novas repetições
 router.post('/tarefas/limpar-duplicatas', async (req, res) => {
   try {
-    const duplicatas = await all(`
-      SELECT MIN(id) as manter, cliente_id, nome, competencia, COUNT(*) as total
-      FROM tarefas 
-      GROUP BY cliente_id, nome, competencia
-      HAVING COUNT(*) > 1
-    `);
-    let removidas = 0;
-    for(const d of duplicatas) {
-      const r = await run(
-        'DELETE FROM tarefas WHERE cliente_id=? AND nome=? AND competencia=? AND id != ?',
-        [d.cliente_id, d.nome, d.competencia, d.manter]
-      );
-      removidas += r.changes || 0;
-    }
-    res.json({mensagem: `✅ ${removidas} tarefas duplicadas removidas!`, removidas});
+    const r = await removerDuplicatas();
+    const idx = await criarIndicesUnicos();
+    res.json({mensagem: `✅ ${r.tarefas} tarefa(s) e ${r.financeiro} honorário(s) repetidos removidos${idx.tarefas ? ' · trava contra repetição ativa' : ''}`, removidas: r.tarefas});
   } catch(e) { res.status(500).json({erro: e.message}); }
 });
 // EXPORTAR CSV
 router.get('/exportar/csv', async (req, res) => {
   try {
-    const tarefas = await all(`SELECT t.id,t.nome,c.nome as cliente,t.regime,t.vencimento,t.status,t.responsavel,t.competencia,t.observacoes FROM tarefas t LEFT JOIN clientes c ON t.cliente_id=c.id ORDER BY t.vencimento ASC`);
-    const header = 'ID,Obrigação,Cliente,Regime,Vencimento,Status,Responsável,Competência,Observações\n';
-    const rows = tarefas.map(t => [t.id,`"${t.nome}"`,`"${t.cliente||''}"`,t.regime,t.vencimento,t.status,t.responsavel||'',t.competencia||'',`"${t.observacoes||''}"`].join(',')).join('\n');
+    const tarefas = await all(`SELECT t.id,t.nome,c.codigo,c.nome as cliente,t.regime,to_char(t.vencimento,'DD/MM/YYYY') AS vencimento,t.status,
+        to_char(t.entrega_em,'DD/MM/YYYY') AS entrega_em,t.entrega_recibo,t.responsavel,t.competencia,t.observacoes
+      FROM tarefas t JOIN clientes c ON t.cliente_id=c.id AND c.ativo=1 ORDER BY t.vencimento ASC, c.nome`);
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const header = 'ID;Obrigação;Nº;Cliente;Regime;Competência;Vencimento;Status;Entregue em;Recibo;Responsável;Observações\n';
+    const rows = tarefas.map(t => [t.id, q(t.nome), t.codigo || '', q(t.cliente), q(t.regime), q(t.competencia), t.vencimento, q(t.status), t.entrega_em || '', q(t.entrega_recibo), q(t.responsavel), q(t.observacoes)].join(';')).join('\n');
     res.setHeader('Content-Type','text/csv; charset=utf-8');
     res.setHeader('Content-Disposition','attachment; filename="obrigacoes.csv"');
     res.send('\uFEFF'+header+rows);
@@ -903,4 +942,93 @@ router.delete('/opcoes/:id', async (req, res) => {
   catch(e) { res.status(500).json({erro: e.message}); }
 });
 
+// ---- SEGURANÇA E BACKUP ----
+const bcryptCompare = (s, h) => new Promise(ok => bcrypt.compare(s, h, (e, r) => ok(!e && r)));
+async function lerConfig(chave) { return (await get('SELECT valor FROM config_sistema WHERE chave=?', [chave]))?.valor || null; }
+async function gravarConfig(chave, valor) {
+  await run(`INSERT INTO config_sistema (chave, valor, atualizado_em) VALUES (?,?,CURRENT_TIMESTAMP)
+             ON CONFLICT (chave) DO UPDATE SET valor=EXCLUDED.valor, atualizado_em=CURRENT_TIMESTAMP`, [chave, valor]);
+}
+async function statusSeguranca(req) {
+  const certs = await get('SELECT COUNT(*)::int AS c FROM certificados_digitais');
+  const ultimoBackup = await lerConfig('ultimo_backup');
+  const diasBackup = ultimoBackup ? Math.floor((Date.parse(hojeBR()) - Date.parse(ultimoBackup.slice(0, 10))) / 86400000) : null;
+  const usuarios = await all('SELECT id, email, senha FROM usuarios');
+  let senhaPadrao = false;
+  for (const u of usuarios) if (await bcryptCompare('admin123', u.senha)) senhaPadrao = true;
+  const tam = await get(`SELECT pg_database_size(current_database())::bigint AS b`).catch(() => null);
+  const docs = await get(`SELECT COUNT(*)::int AS c, COALESCE(SUM(tamanho),0)::bigint AS b FROM documentos`).catch(() => null);
+  const rot = await get(`SELECT to_char(ultimo_dia,'YYYY-MM-DD') AS dia, ultimo_resultado FROM rotinas WHERE nome='diaria'`).catch(() => null);
+  const indices = await all(`SELECT indexname FROM pg_indexes WHERE indexname IN ('tarefas_unica_idx','financeiro_unico_idx')`);
+  return {
+    chave_certificados: sefaz.origemChave(),          // CERT_MASTER_KEY | SESSION_SECRET | padrao
+    session_secret: !!process.env.SESSION_SECRET,
+    certificados: certs ? certs.c : 0,
+    senha_padrao: senhaPadrao,
+    ultimo_backup: ultimoBackup, dias_sem_backup: diasBackup,
+    banco_mb: tam ? Math.round(Number(tam.b) / 1048576) : null,
+    documentos: docs ? docs.c : 0, documentos_mb: docs ? Math.round(Number(docs.b) / 1048576) : null,
+    rotina_diaria: rot || null,
+    trava_repetidos: indices.length === 2,
+    email: meioDeEnvio(),
+  };
+}
+// Avisos curtos para o Dashboard (guardados por 10 minutos: a conferência da senha é lenta de propósito)
+let cacheAvisos = { em: 0, lista: [] };
+async function avisosSistema() {
+  if (Date.now() - cacheAvisos.em < 10 * 60 * 1000) return cacheAvisos.lista;
+  try {
+    const s = await statusSeguranca();
+    const av = [];
+    // (senha padrão já tem um aviso próprio no topo de todas as telas)
+    if (s.chave_certificados !== 'CERT_MASTER_KEY' && s.certificados > 0) av.push({ nivel: 'critico', texto: 'Os certificados A1 estão protegidos por uma chave fraca. Crie a variável CERT_MASTER_KEY no Render (veja Configurações > Segurança).' });
+    if (s.dias_sem_backup === null) av.push({ nivel: 'atencao', texto: 'Nenhum backup baixado ainda. Baixe um em Configurações > Segurança e backup.' });
+    else if (s.dias_sem_backup > 7) av.push({ nivel: 'atencao', texto: `Último backup há ${s.dias_sem_backup} dias. Baixe um novo em Configurações > Segurança e backup.` });
+    cacheAvisos = { em: Date.now(), lista: av };
+    return av;
+  } catch (e) { return []; }
+}
+router.get('/seguranca', async (req, res) => {
+  try { res.json(await statusSeguranca(req)); }
+  catch(e) { res.status(500).json({erro: e.message}); }
+});
+
+// Backup completo em JSON (todas as tabelas, menos sessões). ?docs=1 inclui o conteúdo dos documentos (arquivo maior).
+// Os certificados A1 saem como estão no banco: criptografados.
+router.get('/backup', async (req, res) => {
+  try {
+    const comDocs = req.query.docs === '1';
+    const tabelas = (await all(`SELECT table_name FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name`))
+      .map(t => t.table_name).filter(t => t !== 'sessoes');
+    const nome = `contafacil-backup-${hojeBR()}${comDocs ? '-com-documentos' : ''}.json`;
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${nome}"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.write(`{"sistema":"ContaFácil","gerado_em":${JSON.stringify(new Date().toISOString())},"com_documentos":${comDocs},"tabelas":{`);
+    let primeira = true;
+    for (const t of tabelas) {
+      res.write(`${primeira ? '' : ','}${JSON.stringify(t)}:[`);
+      primeira = false;
+      const ident = '"' + t.replace(/"/g, '""') + '"';
+      const cols = (await all(`SELECT column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=? ORDER BY ordinal_position`, [t])).map(c => c.column_name);
+      const sel = cols.map(c => (t === 'documentos' && c === 'conteudo')
+        ? (comDocs ? `encode("conteudo",'base64') AS "conteudo"` : `NULL AS "conteudo"`)
+        : '"' + c.replace(/"/g, '""') + '"').join(', ');
+      // Em blocos de 500 linhas para não estourar a memória do servidor
+      for (let off = 0; ; off += 500) {
+        const r = await pool.query(`SELECT ${sel} FROM ${ident} ORDER BY 1 LIMIT 500 OFFSET ${off}`);
+        r.rows.forEach((row, i) => res.write((off + i ? ',' : '') + JSON.stringify(row)));
+        if (r.rows.length < 500) break;
+      }
+      res.write(']');
+    }
+    res.end('}}');
+    await gravarConfig('ultimo_backup', new Date().toISOString());
+    cacheAvisos.em = 0;
+  } catch(e) {
+    if (!res.headersSent) res.status(500).json({erro: e.message}); else res.end();
+  }
+});
+
+router.limparAvisos = () => { cacheAvisos.em = 0; };
 module.exports = router;
