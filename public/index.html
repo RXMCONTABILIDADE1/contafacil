@@ -405,6 +405,31 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
 .dn-leg b{margin-left:auto;color:var(--text);font-variant-numeric:tabular-nums}
 /* barras empilhadas por obrigação */
 .ob-bars{margin-top:18px;display:grid;gap:8px}
+.ob-bar.click{cursor:pointer}.ob-bar.click:hover .nm{outline:1px solid var(--navy)}
+/* Competência (baixa em lote) */
+.cp-wrap{overflow:auto;max-height:70vh;border-top:1px solid var(--border)}
+.cp-tbl{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content;min-width:100%}
+.cp-tbl th,.cp-tbl td{padding:6px 8px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap}
+.cp-tbl thead th{position:sticky;top:0;background:var(--card);z-index:2;font-size:11px;color:var(--text2);vertical-align:bottom;font-weight:600}
+.cp-tbl .cli{position:sticky;left:0;background:var(--card);z-index:1;text-align:left;min-width:230px;max-width:300px;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cp-tbl thead th.cli{z-index:3;cursor:default}
+.cp-th{cursor:pointer;min-width:96px}.cp-th:hover{background:var(--bg)}
+.cp-th-nm{max-width:130px;white-space:normal;line-height:1.2;margin:0 auto 2px;color:var(--text)}
+.cp-prog{height:4px;border-radius:3px;background:var(--bg2);margin:4px auto 2px;width:70px;overflow:hidden}.cp-prog i{display:block;height:100%;background:var(--ok)}
+.cp-cel{display:inline-flex;align-items:center;gap:3px;padding:4px 8px;border-radius:8px;cursor:pointer;border:2px solid transparent;font-weight:600;font-size:11px;min-width:64px;justify-content:center;user-select:none}
+.cp-cel.ok{background:var(--c-ok-bg);color:var(--c-ok-fg)}
+.cp-cel.at{background:var(--c-bad-bg);color:var(--c-bad-fg)}
+.cp-cel.pe{background:var(--c-warn-bg);color:var(--c-warn-fg)}
+.cp-cel.sel{border-color:var(--navy);background:var(--c-info-bg);color:var(--c-info-fg)}
+.cp-barra{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 18px}
+#cp-resumo{padding:0 18px 12px;font-size:12px;color:var(--text2)}
+.seg-item{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.seg-item>span{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;background:var(--bg2);color:var(--text2)}
+.seg-item.ok>span{background:var(--c-ok-bg);color:var(--c-ok-fg)}.seg-item.ruim>span{background:var(--c-bad-bg);color:var(--c-bad-fg)}
+.seg-item small{display:block;color:var(--text3);font-size:11px;margin-top:2px;line-height:1.5}
+.aviso-sis{border-radius:8px;padding:10px 14px;margin-bottom:10px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
+.aviso-sis.critico{background:var(--c-bad-bg);color:var(--c-bad-fg)}.aviso-sis.atencao{background:var(--c-warn-bg);color:var(--c-warn-fg)}
+.aviso-sis a{color:inherit;font-weight:700}
 .ob-bar{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:12px}
 .ob-bar .nm{color:var(--text);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px;border-radius:8px;background:var(--bg2)}
 .ob-bar .nm small{display:block;font-weight:400;color:var(--text3);font-size:10px}
@@ -427,6 +452,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
       <div class="nav-item active" onclick="showPage('dashboard')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg></span> Dashboard</div>
       <div class="nav-item" onclick="showPage('agenda')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4M12 16h4M8 11h.01M8 16h.01"/></svg></span> Agenda</div>
       <div class="nav-item" onclick="showPage('tarefas')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span> Tarefas</div>
+      <div class="nav-item" onclick="showPage('competencia')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></span> Competência</div>
       <div class="nav-item" onclick="showPage('notificacoes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> Notificações <span class="badge" id="badge-nav" style="display:none">0</span></div>
       <div class="nav-section">Carteira</div>
       <div class="nav-item" onclick="showPage('clientes')"><span class="icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Clientes</div>
@@ -481,6 +507,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
       </div>
       <!-- DASHBOARD -->
       <div class="page active" id="page-dashboard">
+        <div id="dash-avisos-sis"></div>
         <div class="metrics" id="metrics"></div>
         <div class="card" id="dash-alertas" style="display:none;border-left:4px solid var(--gold)">
           <div class="card-header"><span class="card-title">Central de alertas — documentos <span class="sb sat" id="dash-alertas-qtd"></span></span></div>
@@ -488,7 +515,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
         </div>
         <div class="dash-grid">
           <div class="card">
-            <div class="card-header"><span class="card-title">Obrigações da competência <span id="dash-comp" style="font-weight:500;color:var(--text3)"></span></span><button class="btn btn-sec btn-sm" onclick="showPage('tarefas')">Ver tarefas →</button></div>
+            <div class="card-header"><span class="card-title">Obrigações da competência <span id="dash-comp" style="font-weight:500;color:var(--text3)"></span></span><button class="btn btn-sec btn-sm" onclick="abrirCompetencia()">Dar baixa →</button></div>
             <div class="dash-body" id="dash-mes"></div>
           </div>
           <div>
@@ -565,6 +592,26 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
             <span id="agenda-contador" style="font-size:11px;color:var(--text3);background:var(--bg);padding:3px 10px;border-radius:20px;border:1px solid var(--border)"></span>
           </div>
           <div id="agenda-lista"><div class="empty">📋 Nenhum item na agenda. Clique em "+ Novo item"!</div></div>
+        </div>
+      </div>
+
+      <!-- COMPETÊNCIA: clientes x obrigações, baixa em lote -->
+      <div class="page" id="page-competencia">
+        <div class="card">
+          <div class="cp-barra">
+            <select class="fi" id="cp-comp" onchange="loadCompetencia()" style="width:130px;padding:7px 10px" title="Competência (mês trabalhado)"></select>
+            <select class="fi" id="cp-obrig" onchange="renderCompetencia()" style="width:210px;padding:7px 10px"></select>
+            <span id="cp-reg-box"></span>
+            <input class="fi" type="text" id="cp-busca" placeholder="🔍 Nome ou nº…" oninput="renderCompetencia()" style="width:170px;padding:7px 12px">
+            <label style="font-size:12px;color:var(--text2);display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="cp-so-pend" onchange="renderCompetencia()"> Só com pendência</label>
+            <span style="flex:1"></span>
+            <button class="btn btn-sec btn-sm" onclick="cpGerar()" title="Cria as obrigações que faltam nesta competência">🔄 Gerar obrigações desta competência</button>
+            <button class="btn btn-sec btn-sm" id="cp-btn-limpar" onclick="cpLimparSel()" style="display:none">Limpar seleção</button>
+            <button class="btn btn-gold btn-sm" id="cp-btn-lote" onclick="cpAbrirBaixa()" disabled>✓ Dar baixa nas selecionadas (0)</button>
+          </div>
+          <div id="cp-resumo"></div>
+          <div id="cp-grade"></div>
+          <div style="padding:10px 18px;font-size:11px;color:var(--text3)">Clique numa célula para marcar; no nome da obrigação para marcar a coluna; no nome do cliente para marcar a linha. Depois, <b>Dar baixa</b>. Clique numa célula verde para desfazer a baixa.</div>
         </div>
       </div>
 
@@ -657,6 +704,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
               <div style="display:flex;gap:8px;align-items:center">
                 <input class="fi" type="text" id="busca-cliente" placeholder="🔍 Nome, CNPJ ou nº..." oninput="filtrarClientes()" style="width:200px;padding:7px 12px">
                 <button class="btn btn-sec btn-sm" onclick="imprimirClientes()" title="Abrir relatório para imprimir ou salvar em PDF">🖨 Imprimir</button>
+                <button class="btn btn-sec btn-sm" onclick="abrirInativos()" title="Clientes inativados (histórico guardado)">Inativos</button>
                 <button class="btn btn-sec btn-sm" onclick="relatorioEmpresas(allClientes)" title="Uma ficha de acompanhamento por empresa, uma por página">📄 Fichas de todas (PDF)</button>
                 <button class="btn btn-sec btn-sm" onclick="abrirImport()" title="Cadastrar vários clientes de uma planilha CSV">⬆ Importar CSV</button>
                 <button class="btn btn-gold" onclick="openModal('client')">+ Novo cliente</button>
@@ -797,9 +845,9 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
       <!-- OBRIGAÇÕES -->
       <div class="page" id="page-obrigacoes">
         <div class="card" style="padding:20px 24px">
-          <div class="obrig-section"><div class="obrig-section-title" style="color:var(--info)">🟦 Simples Nacional</div><div id="obrig-sn"></div></div>
-          <div class="obrig-section"><div class="obrig-section-title" style="color:var(--warn)">🟧 Lucro Presumido</div><div id="obrig-lp"></div></div>
-          <div class="obrig-section"><div class="obrig-section-title">Comuns a ambos</div><div id="obrig-ambos"></div></div>
+          <div class="obrig-section"><div class="obrig-section-title" style="color:var(--info)">🟦 Simples Nacional e MEI</div><div id="obrig-sn"></div></div>
+          <div class="obrig-section"><div class="obrig-section-title" style="color:var(--warn)">🟧 Lucro Presumido, Lucro Real e Associação</div><div id="obrig-lp"></div></div>
+          <div class="obrig-section"><div class="obrig-section-title">👥 Quem tem funcionário (folha)</div><div id="obrig-ambos"></div></div>
         </div>
       </div>
 
@@ -965,21 +1013,27 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
         <div class="card" style="max-width:540px;padding:24px">
           <div class="card-title" style="margin-bottom:20px;font-size:16px">Configuração de e-mail</div>
           <div class="fg"><label class="fl">E-mail do escritório</label><input class="fi" type="email" id="cfg-email" placeholder="contabilidade@escritorio.com.br"></div>
-          <div class="fr">
-            <div class="fg"><label class="fl">Antecedência</label>
-              <select class="fi" id="cfg-dias"><option value="3">3 dias</option><option value="5">5 dias</option><option value="7">7 dias</option><option value="10">10 dias</option></select>
-            </div>
-            <div class="fg"><label class="fl">Frequência</label>
-              <select class="fi" id="cfg-freq"><option>Diário</option><option>Semanal</option><option>Quinzenal</option></select>
-            </div>
+          <div class="fg"><label class="fl">Avisar o que vence nos próximos</label>
+            <select class="fi" id="cfg-dias"><option value="3">3 dias</option><option value="5">5 dias</option><option value="7">7 dias</option><option value="10">10 dias</option></select>
           </div>
-          <div class="fg" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="cfg-atraso" style="width:16px;height:16px"><label for="cfg-atraso" style="font-size:13px;cursor:pointer;color:var(--text2)">Alerta imediato para tarefas em atraso</label></div>
-          <div class="fg" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="cfg-clientes" style="width:16px;height:16px"><label for="cfg-clientes" style="font-size:13px;cursor:pointer;color:var(--text2)">Copiar cliente no e-mail</label></div>
-          <div class="fg" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="cfg-ativo" checked style="width:16px;height:16px"><label for="cfg-ativo" style="font-size:13px;cursor:pointer;color:var(--text2)">Alertas automáticos ativos</label></div>
-          <div style="display:flex;gap:10px;margin-top:20px">
+          <div style="display:none"><select id="cfg-freq"><option>Diário</option><option>Semanal</option><option>Quinzenal</option></select><input type="checkbox" id="cfg-atraso"><input type="checkbox" id="cfg-clientes"></div>
+          <div class="fg" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="cfg-ativo" checked style="width:16px;height:16px"><label for="cfg-ativo" style="font-size:13px;cursor:pointer;color:var(--text2)">Enviar o resumo diário (uma vez por dia, a partir das 7h): em atraso + o que vence no período</label></div>
+          <div id="cfg-email-status" style="font-size:12px;color:var(--text3);margin:4px 0 8px;line-height:1.6"></div>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
             <button class="btn btn-primary" onclick="salvarConfig()">💾 Salvar</button>
             <button class="btn btn-sec" onclick="testarEmail()">📧 Testar e-mail</button>
+            <button class="btn btn-sec" onclick="enviarResumoAgora()">📨 Enviar resumo agora</button>
           </div>
+        </div>
+        <div class="card" style="max-width:620px;padding:24px">
+          <div class="card-title" style="margin-bottom:6px;font-size:16px">Segurança e backup</div>
+          <div style="font-size:12px;color:var(--text3);margin-bottom:8px">Conferência automática dos pontos de segurança do sistema.</div>
+          <div id="cfg-seg"><div class="empty">Carregando…</div></div>
+          <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap">
+            <button class="btn btn-primary" onclick="baixarBackup(false)">⬇ Baixar backup</button>
+            <button class="btn btn-sec" onclick="baixarBackup(true)" title="Inclui os arquivos enviados aos clientes (arquivo maior)">⬇ Backup com documentos</button>
+          </div>
+          <div style="font-size:11px;color:var(--text3);margin-top:8px">O arquivo tem os dados de todos os clientes: guarde num lugar seguro (pendrive ou Google Drive). Os certificados A1 saem criptografados.</div>
         </div>
         <div class="card" style="max-width:540px;padding:24px">
           <div class="card-title" style="margin-bottom:6px;font-size:16px">Senha do Financeiro</div>
@@ -1007,6 +1061,34 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- MODAL BAIXA EM LOTE -->
+<div class="modal-overlay" id="modal-baixa-lote">
+  <div class="modal" style="max-width:420px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div class="modal-title" style="margin:0">✓ Dar baixa em <span id="bl-qtd">0</span> obrigação(ões)</div>
+      <button onclick="document.getElementById('modal-baixa-lote').classList.remove('open')" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
+    </div>
+    <div class="fg"><label class="fl">Data da entrega</label><input class="fi" type="date" id="bl-data"></div>
+    <div class="fg"><label class="fl">Recibo / protocolo (opcional)</label><input class="fi" type="text" id="bl-recibo" maxlength="120" placeholder="Só se for o mesmo para todas"></div>
+    <div class="mf">
+      <button class="btn btn-sec" onclick="document.getElementById('modal-baixa-lote').classList.remove('open')">Cancelar</button>
+      <button class="btn btn-gold" onclick="cpConfirmarBaixa()">✓ Confirmar baixa</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CLIENTES INATIVOS -->
+<div class="modal-overlay" id="modal-inativos">
+  <div class="modal" style="max-width:600px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+      <div class="modal-title" style="margin:0">Clientes inativos</div>
+      <button onclick="document.getElementById('modal-inativos').classList.remove('open')" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--text3)">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Cliente inativado sai das listas, mas tarefas, entregas e honorários ficam guardados. Reativando, tudo volta.</div>
+    <div id="inativos-lista"></div>
+  </div>
+</div>
 
 <!-- MODAL AGENDA -->
 <div class="modal-overlay" id="modal-agenda">
@@ -1065,13 +1147,12 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
     </div>
     <div class="fg"><label class="fl">Obrigação</label>
       <select class="fi" id="m-nome" onchange="toggleOutroObrigacao(this)">
-        <option>DAS — Guia Simples Nacional</option><option>PGDAS-D</option><option>DEFIS</option>
-        <option>DeSTDA</option><option>DCTFWeb</option><option>DCTF Mensal</option><option>EFD-REINF</option>
-        <option>e-Social</option><option>SPED Fiscal (EFD ICMS/IPI)</option><option>SPED Contribuições</option>
-        <option>ECF — Esc. Contábil Fiscal</option><option>ECD — Esc. Contábil Digital</option>
-        <option>DIRF</option><option>RAIS</option><option>CAGED</option><option>Folha de Pagamento</option>
-        <option>FGTS (GRF)</option><option>IRPJ/CSLL — Estimativa</option><option>DARF PIS/COFINS</option>
-        <option>DAS-MEI</option><option>DASN-SIMEI</option><option>Declaração Anual Associação</option><option>Outro</option>
+        <option>DAS — Guia Simples Nacional</option><option>PGDAS-D</option><option>DEFIS</option><option>DeSTDA</option>
+        <option>DCTFWeb</option><option>DARF DCTFWeb (INSS/IRRF)</option><option>EFD-Reinf</option><option>e-Social</option>
+        <option>Folha de Pagamento</option><option>FGTS Digital (GFD)</option>
+        <option>DARF PIS/COFINS</option><option>EFD-Contribuições</option><option>EFD ICMS/IPI (SPED Fiscal)</option>
+        <option>IRPJ/CSLL trimestral</option><option>IRPJ/CSLL — Estimativa</option><option>ECD</option><option>ECF</option>
+        <option>DAS-MEI</option><option>DASN-SIMEI</option><option>Outro</option>
       </select>
       <input class="fi" type="text" id="m-nome-outro" placeholder="Digite o nome da obrigação..." style="display:none;margin-top:8px">
     </div>
@@ -1415,7 +1496,7 @@ body{font-family:'Inter','Segoe UI',system-ui,sans-serif}
 <script>
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const DIAS_SEMANA = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
-const hoje = new Date();
+let hoje = new Date();
 let calDate = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
 let calFilter = 'todos';
 let allTarefas = [];
@@ -1471,12 +1552,14 @@ function fmtD(d) {
   } catch(e) { return '—'; }
 }
 
+// Dias até a data (0 = hoje, -1 = ontem), contando dias de calendário, sem efeito de hora/fuso
 function diasP(d) {
   if (!d) return 0;
   try {
     let s = typeof d === 'string' ? d : d.toISOString();
-    s = s.split('T')[0];
-    return Math.ceil((new Date(s+'T12:00:00') - hoje) / 86400000);
+    const [y, m, dd] = s.split('T')[0].split('-').map(Number);
+    const h = new Date();
+    return Math.round((Date.UTC(y, m - 1, dd) - Date.UTC(h.getFullYear(), h.getMonth(), h.getDate())) / 86400000);
   } catch(e) { return 0; }
 }
 
@@ -1500,12 +1583,13 @@ function showPage(p) {
   document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
   document.querySelector(`.nav-item[onclick="showPage('${p}')"]`)?.classList.add('active');
-  const titles = {dashboard:'Dashboard',agenda:'Agenda do dia',tarefas:'Tarefas',calendario:'Calendário fiscal',clientes:'Carteira de clientes',financeiro:'Financeiro',notificacoes:'Notificações',obrigacoes:'Obrigações acessórias',reforma:'Reforma Tributária',opcoes:'Opções '+OPC_ANO+' — Simples e puro/híbrido',cct:'CCT — Convenções coletivas',monitor:'Monitor Fiscal',config:'Configurações'};
+  const titles = {dashboard:'Dashboard',agenda:'Agenda do dia',tarefas:'Tarefas',competencia:'Competência — baixa das obrigações',calendario:'Calendário fiscal',clientes:'Carteira de clientes',financeiro:'Financeiro',notificacoes:'Notificações',obrigacoes:'Obrigações acessórias',reforma:'Reforma Tributária',opcoes:'Opções '+OPC_ANO+' — Simples e puro/híbrido',cct:'CCT — Convenções coletivas',monitor:'Monitor Fiscal',config:'Configurações'};
   document.getElementById('page-title').textContent = titles[p] || '';
   closeModal('task'); closeModal('client'); fecharOpcModais(); fecharCct();
   if(p==='dashboard') loadDashboard();
   if(p==='agenda') loadAgenda();
   if(p==='tarefas') { loadTarefas(); loadRetificacoes(); }
+  if(p==='competencia') loadCompetencia();
   if(p==='calendario') loadCalendario();
   if(p==='clientes') loadClientes();
   if(p==='financeiro') abrirFinanceiro();
@@ -1515,14 +1599,14 @@ function showPage(p) {
   if(p==='opcoes') loadOpcoes();
   if(p==='cct') loadCct();
   if(p==='monitor') loadMonitor();
-  if(p==='config') loadConfig();
+  if(p==='config') { loadConfig(); loadSeguranca(); }
 }
 
 async function carregarAlertasDocs() {
   const r = await api('/api/alertas/documentos');
   const card = document.getElementById('dash-alertas');
   if (!r || r.erro) { card.style.display = 'none'; return; }
-  const linha = (ico, d, txt) => `<div class="dash-cli" onclick="abrirCliente(${d.cliente_id || 0})"><span>${ico}</span><span class="nm">${d.cliente_codigo ? 'Nº ' + String(d.cliente_codigo).padStart(3, '0') + ' · ' : ''}${escH(d.cliente_nome)} — ${escH(d.nome)}</span><span style="color:var(--text3);font-size:11px;white-space:nowrap">${txt}</span></div>`;
+  const linha = (ico, d, txt) => `<div class="dash-cli" onclick="irParaCliente(${d.cliente_id || 0})"><span>${ico}</span><span class="nm">${d.cliente_codigo ? 'Nº ' + String(d.cliente_codigo).padStart(3, '0') + ' · ' : ''}${escH(d.cliente_nome)} — ${escH(d.nome)}</span><span style="color:var(--text3);font-size:11px;white-space:nowrap">${txt}</span></div>`;
   const dia = v => v ? fmtD(String(v).slice(0, 10)) : '';
   const itens = [
     ...r.nao_vistos.map(d => linha('📭', d, 'não aberto · enviado ' + dia(d.publicado_em))),
@@ -1550,7 +1634,7 @@ async function loadDashboard() {
   const pct = mesTotal ? Math.round(mesFeitas / mesTotal * 100) : 0;
   document.getElementById('metrics').innerHTML = `
     <div class="metric click" onclick="showPage('clientes')"><span class="metric-icon">👥</span><div class="metric-label">Clientes ativos</div><div class="metric-val">${dash.clientes_ativos ?? '—'}</div><div class="metric-sub">${dash.pre_cadastros ? dash.pre_cadastros + ' em pré-cadastro' : 'cadastros completos'}</div></div>
-    <div class="metric click" onclick="showPage('tarefas')"><span class="metric-icon">📅</span><div class="metric-label">Feitas na competência</div><div class="metric-val ok">${pct}%</div><div class="metric-sub">${mesFeitas} de ${mesTotal} · comp. ${dash.competencia || ''}</div></div>
+    <div class="metric click" onclick="abrirCompetencia('${escH(dash.competencia)}')"><span class="metric-icon">📅</span><div class="metric-label">Feitas na competência</div><div class="metric-val ok">${pct}%</div><div class="metric-sub">${mesFeitas} de ${mesTotal} · comp. ${dash.competencia || ''}</div></div>
     <div class="metric click" onclick="document.getElementById('dash-atraso').scrollIntoView({behavior:'smooth',block:'center'})"><span class="metric-icon">🔴</span><div class="metric-label">Em atraso</div><div class="metric-val danger">${dash.atraso}</div><div class="metric-sub">${(dash.clientes_atraso || []).length ? (dash.clientes_atraso.length >= 10 ? '10+' : dash.clientes_atraso.length) + ' cliente(s)' : 'nenhum cliente'}</div></div>
     <div class="metric click" onclick="document.getElementById('urgent-tbody').scrollIntoView({behavior:'smooth',block:'center'})"><span class="metric-icon">⏰</span><div class="metric-label">Vencem em 7 dias</div><div class="metric-val warn">${dash.vencem_7_dias ?? '—'}</div><div class="metric-sub">ainda não concluídas</div></div>
     <div class="metric"><span class="metric-icon">⏳</span><div class="metric-label">Pendentes (total)</div><div class="metric-val">${Number(dash.pendente || 0) + Number(dash.andamento || 0)}</div><div class="metric-sub">${dash.andamento || 0} em andamento</div></div>`;
@@ -1563,9 +1647,12 @@ async function loadDashboard() {
     : `<div class="dn-wrap">${donutHtml(cores.map(([k, c]) => ({ v: mesSt[k] || 0, c })), pct + '%', 'concluído')}
          <div class="dn-leg">${cores.map(([k, c, l]) => `<div><i style="background:${c}"></i>${l}<b>${mesSt[k] || 0}</b></div>`).join('')}</div></div>
        <div class="ob-bars">${obs.map(o => { const pend = Math.max(0, o.total - o.feitas - (o.atraso || 0)); const w = n => o.total ? n / o.total * 100 : 0; return `
-         <div class="ob-bar"><div class="nm" title="${escH(o.nome)}">${escH(o.nome)}<small>vence ${fmtD(o.venc)}</small></div>
+         <div class="ob-bar click" onclick="abrirCompetencia('${escH(dash.competencia)}', ${escH(JSON.stringify(o.nome))})" title="Abrir ${escH(o.nome)} na tela Competência"><div class="nm">${escH(o.nome)}<small>vence ${fmtD(o.venc)}</small></div>
          <div class="st"><i style="width:${w(o.feitas)}%;background:var(--ok)"></i><i style="width:${w(pend)}%;background:var(--warn)"></i><i style="width:${w(o.atraso || 0)}%;background:var(--danger)"></i></div>
          <div class="pc">${o.feitas}/${o.total}</div></div>`; }).join('')}</div>`;
+  // Avisos de segurança / backup
+  document.getElementById('dash-avisos-sis').innerHTML = (dash.avisos_sistema || []).map(a =>
+    `<div class="aviso-sis ${a.nivel}"><span>${a.nivel === 'critico' ? '⚠️' : 'ℹ️'}</span><span>${escH(a.texto)} <a href="#" onclick="event.preventDefault();showPage('config')">Abrir →</a></span></div>`).join('');
   // Clientes com atraso
   const ca = dash.clientes_atraso || [];
   document.getElementById('dash-atraso').innerHTML = ca.length
@@ -1656,7 +1743,7 @@ function renderTbody(tbodyId, tarefas) {
     const ds = d < 0 ? `<span style="color:var(--danger);font-size:11px;font-weight:600">${Math.abs(d)}d atraso</span>` : d === 0 ? `<span style="color:var(--warn);font-size:11px;font-weight:600">Hoje!</span>` : `<span style="color:var(--text3);font-size:11px">${d}d</span>`;
     const concluida = t.status === 'Concluído';
     return `<tr class="${concluida?'tarefa-concluida':''}">
-      <td><div style="font-weight:600;color:var(--text)">${t.nome}</div></td>
+      <td><div style="font-weight:600;color:var(--text)">${escH(t.nome)}</div></td>
       <td>${cliHtml(t.cliente_nome, t.cliente_codigo, t.cliente_regime || t.regime)}</td>
       <td>${fmtD(t.vencimento)}<br>${ds}</td>
       <td>${sbadge(t.status)}${retBadge(t)}</td>
@@ -1710,7 +1797,7 @@ async function loadAgenda() {
   const data = await api(`/api/agenda?data=${agendaData}`);
   if (!data) return;
   const d = new Date(agendaData + 'T12:00:00');
-  const ehHoje = agendaData === hoje.toISOString().split('T')[0];
+  const ehHoje = agendaData === isoLocal();
   document.getElementById('agenda-titulo-dia').textContent = `${DIAS_SEMANA[d.getDay()]}, ${fmtD(agendaData)}${ehHoje?' — Hoje':''}`;
   const atrasadosCard = document.getElementById('agenda-atrasados-card');
   if (data.atrasados.length > 0) {
@@ -1723,7 +1810,7 @@ async function loadAgenda() {
     document.getElementById('agenda-vencimentos').innerHTML = data.tarefasHoje.map(t => `
       <div style="display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border)">
         <span style="font-size:20px">📋</span>
-        <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text)">${t.nome}</div>
+        <div style="flex:1"><div style="font-size:13px;font-weight:600;color:var(--text)">${escH(t.nome)}</div>
           <div style="font-size:11px;color:var(--text3)">${t.cliente_codigo?'Nº '+String(t.cliente_codigo).padStart(3,'0')+' · ':''}${escH(t.cliente_nome||'')} · Vence hoje</div></div>
         ${sbadge(t.status)}
       </div>`).join('');
@@ -1735,7 +1822,7 @@ async function loadAgenda() {
     ? data.itens.map(item => renderAgendaItem(item, false)).join('')
     : '<div class="empty">📋 Nenhum item na agenda. Clique em "+ Novo item"!</div>';
   document.getElementById('ag-cliente').innerHTML = '<option value="">— Nenhum —</option>' +
-    allClientes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+    allClientes.map(c => `<option value="${c.id}">${escH(c.nome)}</option>`).join('');
 }
 
 function renderAgendaItem(item, isAtrasado) {
@@ -1761,14 +1848,14 @@ async function toggleAgendaItem(id, concluido) {
   loadAgenda();
 }
 async function adiarParaHoje(id) {
-  await api(`/api/agenda/${id}/adiar`, {method:'PATCH', body:JSON.stringify({data: hoje.toISOString().split('T')[0]})});
+  await api(`/api/agenda/${id}/adiar`, {method:'PATCH', body:JSON.stringify({data: isoLocal()})});
   toast('Item movido para hoje!');
   loadAgenda();
 }
 async function moverTodosParaHoje() {
   const data = await api(`/api/agenda?data=${agendaData}`);
   if(!data) return;
-  for(const item of data.atrasados) await api(`/api/agenda/${item.id}/adiar`, {method:'PATCH', body:JSON.stringify({data: hoje.toISOString().split('T')[0]})});
+  for(const item of data.atrasados) await api(`/api/agenda/${item.id}/adiar`, {method:'PATCH', body:JSON.stringify({data: isoLocal()})});
   toast(`✅ ${data.atrasados.length} itens movidos para hoje!`);
   loadAgenda();
 }
@@ -1808,12 +1895,12 @@ async function salvarAgenda() {
 function mudarDiaAgenda(dias) {
   const d = new Date(agendaData + 'T12:00:00');
   d.setDate(d.getDate() + dias);
-  agendaData = d.toISOString().split('T')[0];
+  agendaData = isoLocal(d);
   document.getElementById('agenda-data').value = agendaData;
   loadAgenda();
 }
 function irHojeAgenda() {
-  agendaData = hoje.toISOString().split('T')[0];
+  agendaData = isoLocal();
   document.getElementById('agenda-data').value = agendaData;
   loadAgenda();
 }
@@ -1839,7 +1926,7 @@ function renderEmpresasTarefas(lista) {
         ${posHtml(i)}<span class="cli-num" title="Número do cliente">Nº ${String(c.codigo||'').padStart(3,'0')}</span>
         <div title="${c.qtd_atraso>0?c.qtd_atraso+' obrigação(ões) em atraso':c.qtd_pendente>0?c.qtd_pendente+' obrigação(ões) pendente(s) no prazo':'Tudo em dia'}" style="width:10px;height:10px;border-radius:50%;background:${c.qtd_atraso>0?'var(--danger)':c.qtd_pendente>0?'var(--warn)':'var(--ok)'};flex-shrink:0"></div>
         <div>
-          <div style="font-size:13px;font-weight:600;color:var(--text)">${c.nome}</div>
+          <div style="font-size:13px;font-weight:600;color:var(--text)">${escH(c.nome)}</div>
           <div style="font-size:11px;color:var(--text3);margin-top:4px;display:flex;gap:6px;align-items:center">${regHtml(c.regime)}${c.cnpj?'<span>'+escH(c.cnpj)+'</span>':''}</div>
         </div>
       </div>
@@ -1865,8 +1952,8 @@ async function abrirTarefasEmpresa(id) {
   empresaTarefaAtual = allClientes.find(c => c.id === id);
   if (!empresaTarefaAtual) return;
   document.getElementById('tarefas-empresa-titulo').textContent = empresaTarefaAtual.nome;
-  const todas = await api('/api/tarefas') || [];
-  todasTarefasEmpresa = todas.filter(t => Number(t.cliente_id) === Number(id));
+  const todas = await api('/api/tarefas?cliente_id=' + id);
+  todasTarefasEmpresa = Array.isArray(todas) ? todas : [];
   allTarefas = todasTarefasEmpresa;
   document.querySelectorAll('#task-filters .fb').forEach((b,i) => b.classList.toggle('active', i===0));
   taskFiltroAtual = 'todos';
@@ -1906,9 +1993,11 @@ async function editarTarefa(id) {
   document.getElementById('modal-task-titulo').textContent = '✏️ Editar Tarefa';
   document.getElementById('btn-salvar-tarefa').textContent = '💾 Salvar alterações';
   document.getElementById('m-tarefa-id').value = id;
-  document.getElementById('m-cliente-id').innerHTML = allClientes.map(c=>`<option value="${c.id}" ${Number(c.id)===Number(t.cliente_id)?'selected':''}>${c.nome}</option>`).join('');
+  document.getElementById('m-cliente-id').innerHTML = allClientes.map(c=>`<option value="${c.id}" ${Number(c.id)===Number(t.cliente_id)?'selected':''}>${escH(c.nome)}</option>`).join('');
   const sel = document.getElementById('m-nome');
-  for(let o of sel.options) { if(o.value === t.nome) { o.selected=true; break; } }
+  const outroEl = document.getElementById('m-nome-outro');
+  if ([...sel.options].some(o => o.value === t.nome)) { sel.value = t.nome; outroEl.style.display = 'none'; outroEl.value = ''; }
+  else { sel.value = 'Outro'; outroEl.style.display = 'block'; outroEl.value = t.nome; }   // obrigação digitada à mão: não trocar o nome
   document.getElementById('m-vencimento').value = t.vencimento ? t.vencimento.split('T')[0] : '';
   document.getElementById('m-competencia').value = t.competencia || '';
   document.getElementById('m-responsavel').value = t.responsavel || '';
@@ -1945,7 +2034,7 @@ function renderCal(tarefas) {
       const [dy,dm,dd] = s.split('-').map(Number);
       return dd===d&&(dm-1)===m&&dy===y&&(calFilter==='todos'||t.regime===calFilter);
     });
-    const ev = dt.map(t => `<div class="ce ${t.status==='Concluído'?'cok':t.status==='Em atraso'?'cat':'cpe'}" title="${t.nome}">${t.nome.substring(0,14)}</div>`).join('');
+    const ev = dt.map(t => `<div class="ce ${t.status==='Concluído'?'cok':t.status==='Em atraso'?'cat':'cpe'}" title="${escH(t.nome)}">${escH(t.nome.substring(0,14))}</div>`).join('');
     html += `<div class="cd${isT?' tday':''}"><div class="cdn">${d}</div>${ev}</div>`;
   }
   const rem = 42-first-days;
@@ -2177,7 +2266,7 @@ function renderListaClientes(lista) {
         <div title="${c.qtd_atraso>0?c.qtd_atraso+' obrigação(ões) em atraso':c.qtd_pendente>0?c.qtd_pendente+' obrigação(ões) pendente(s) no prazo':'Tudo em dia'}" style="width:10px;height:10px;border-radius:50%;background:${c.qtd_atraso>0?'var(--danger)':c.qtd_pendente>0?'var(--warn)':'var(--ok)'};flex-shrink:0"></div>
         <div style="flex:1">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-            <span style="font-size:13px;font-weight:600;color:var(--text)">${c.nome}</span>${c.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro · completar</span>':''}
+            <span style="font-size:13px;font-weight:600;color:var(--text)">${escH(c.nome)}</span>${c.pre_cadastro==1?'<span class="opc-pre">Pré-cadastro · completar</span>':''}
             <span style="background:${rc.bg};color:${rc.co};padding:2px 8px;border-radius:20px;font-size:10px;font-weight:700">${c.regime}</span>
             <span style="background:${ativa?'var(--c-ok-bg)':'var(--bg)'};color:${ativa?'var(--c-ok-fg)':'var(--text3)'};padding:2px 8px;border-radius:20px;font-size:10px">${c.situacao||'Ativa'}</span>
           </div>
@@ -2190,17 +2279,19 @@ function renderListaClientes(lista) {
         ${c.qtd_concluido>0?`<span class="sb sok">${c.qtd_concluido} ok</span>`:''}
         ${!c.qtd_atraso&&!c.qtd_pendente&&!c.qtd_concluido?`<span style="color:var(--text3);font-size:11px">Sem tarefas</span>`:''}
         <span style="color:var(--text3);font-size:20px;cursor:pointer" onclick="abrirCliente(${c.id})">›</span>
-        <button onclick="event.stopPropagation();deletarCliente(${c.id},'${c.nome.replace(/'/g,"\\'")}')" class="btn-icon" style="color:var(--danger)">✕</button>
+        <button onclick="event.stopPropagation();deletarCliente(${c.id})" class="btn-icon" style="color:var(--danger)" title="Inativar cliente (o histórico fica guardado)">✕</button>
       </div>
     </div>`;
   }).join('') : `<div class="empty">Nenhum cliente encontrado.</div>`;
   document.getElementById('clients-list').innerHTML = html;
 }
 
-async function deletarCliente(id, nome) {
-  if (!confirm(`Excluir "${nome}"?`)) return;
-  await api(`/api/clientes/${id}`, {method:'DELETE'});
-  toast('Cliente removido');
+async function deletarCliente(id) {
+  const c = allClientes.find(x => x.id === id);
+  if (!confirm(`Inativar "${c ? c.nome : 'cliente'}"?\n\nEle sai das listas e das obrigações do mês, mas as tarefas, entregas e honorários ficam guardados. Dá para reativar em Clientes > Inativos.`)) return;
+  const r = await api(`/api/clientes/${id}`, {method:'DELETE'});
+  if (r?.erro) { toast('❌ ' + r.erro, 'erro'); return; }
+  toast('Cliente inativado');
   loadClientes();
 }
 
@@ -2224,8 +2315,8 @@ function renderChipsCliente(c) {
 async function abrirCliente(id) {
   clienteAtual = allClientes.find(c => c.id === id);
   if (!clienteAtual) return;
-  const todasTarefas = await api('/api/tarefas') || [];
-  tarefasClienteAtual = todasTarefas.filter(t => Number(t.cliente_id) === Number(id));
+  const todasTarefas = await api('/api/tarefas?cliente_id=' + id);
+  tarefasClienteAtual = Array.isArray(todasTarefas) ? todasTarefas : [];
   document.getElementById('detalhe-nome-titulo').textContent = (clienteAtual.codigo ? 'Nº ' + String(clienteAtual.codigo).padStart(3,'0') + ' · ' : '') + clienteAtual.nome;
   document.getElementById('d-cnpj').textContent = clienteAtual.cnpj || '—';
   document.getElementById('d-regime').textContent = clienteAtual.regime || '—';
@@ -2385,12 +2476,11 @@ function renderTarefasDetalhe() {
     const s = typeof t.vencimento === 'string' ? t.vencimento.split('T')[0] : '';
     const [vy,vm,vd] = s.split('-');
     const vencStr = vd ? `${vd}/${vm}/${vy}` : '—';
-    const hj = new Date(); hj.setHours(0,0,0,0);
-    const diff = s ? Math.ceil((new Date(s+'T12:00:00')-hj)/86400000) : 0;
+    const diff = s ? diasP(s) : 0;
     const vencColor = t.status==='Em atraso' ? 'color:var(--danger);font-weight:600' : diff<=3 ? 'color:var(--warn)' : '';
     const concluida = t.status === 'Concluído';
     return `<tr class="${concluida?'tarefa-concluida':''}">
-      <td style="font-weight:600;color:var(--text)">${t.nome}</td>
+      <td style="font-weight:600;color:var(--text)">${escH(t.nome)}</td>
       <td style="color:var(--text3)">${t.competencia||'—'}</td>
       <td style="${vencColor}">${vencStr}${diff>=0&&!concluida?` <span style="font-size:10px;color:var(--text3)">(${diff}d)</span>`:''}</td>
       <td><span class="sb ${statusCls[t.status]||'spe'}"><span class="dot"></span>${t.status}</span>${retBadge(t)}</td>
@@ -2456,7 +2546,7 @@ function renderFinanceiroLinhas(data) {
       <td style="color:var(--text3);font-size:11px">${r.observacao||'—'}</td>
       <td>${pago
         ?`<button class="btn btn-sec btn-sm" onclick="cancelarPagamento(${r.cliente_id},'${mesEl.value}')">↩ Desfazer</button>`
-        :`<button class="btn btn-gold btn-sm" onclick="abrirPagamento(${r.cliente_id},'${r.nome}',${r.honorario},'${mesEl.value}')">✓ Marcar pago</button>`
+        :`<button class="btn btn-gold btn-sm" onclick="abrirPagamento(${r.cliente_id},${escH(JSON.stringify(r.nome))},${Number(r.honorario)||0},'${mesEl.value}')">✓ Marcar pago</button>`
       }</td>
     </tr>`;
   }).join('');
@@ -2506,8 +2596,8 @@ async function loadNotifs() {
     <div class="notif-item${n.lida?'':' unread'}" onclick="lerNotif(${n.id},this)">
       <div class="notif-dot" style="background:${colors[n.tipo]||'var(--text3)'}"></div>
       <div style="flex:1">
-        <div style="font-size:13px;font-weight:${n.lida?500:700};color:var(--text)">${n.titulo}</div>
-        ${n.mensagem?`<div style="font-size:11px;color:var(--text3);margin-top:3px">${n.mensagem}</div>`:''}
+        <div style="font-size:13px;font-weight:${n.lida?500:700};color:var(--text)">${escH(n.titulo)}</div>
+        ${n.mensagem?`<div style="font-size:11px;color:var(--text3);margin-top:3px">${escH(n.mensagem)}</div>`:''}
       </div>
       <div style="font-size:10px;color:var(--text3)">${new Date(n.criado_em).toLocaleDateString('pt-BR')}</div>
     </div>`).join('') : `<div class="empty">🔔 Sem notificações.</div>`;
@@ -2535,6 +2625,9 @@ async function loadConfig() {
   document.getElementById('cfg-atraso').checked = !!cfg.alerta_atraso;
   document.getElementById('cfg-clientes').checked = !!cfg.copiar_cliente;
   document.getElementById('cfg-ativo').checked = !!cfg.ativo;
+  const st = document.getElementById('cfg-email-status');
+  if (st) st.innerHTML = (cfg.meio_envio ? `Envio configurado no servidor: <b>${escH(cfg.meio_envio)}</b>.` : '⚠️ O servidor ainda não tem envio de e-mail configurado (veja "Alerta diário por e-mail" em Segurança e backup).')
+    + (cfg.ultimo_envio_fmt ? `<br>Último registro (${escH(cfg.ultimo_envio_fmt)}): ${Number(cfg.ultimo_envio_ok) ? '✓' : '✗'} ${escH(cfg.ultimo_envio_msg || '')}` : '');
 }
 async function salvarConfig() {
   const r = await api('/api/config-email', {method:'PUT', body:JSON.stringify({
@@ -2654,9 +2747,9 @@ function openModal(type) {
     document.getElementById('modal-task-titulo').textContent = 'Nova tarefa';
     document.getElementById('btn-salvar-tarefa').textContent = '💾 Salvar tarefa';
     document.getElementById('m-tarefa-id').value = '';
-    document.getElementById('m-cliente-id').innerHTML = allClientes.map(c=>`<option value="${c.id}">${c.nome}</option>`).join('');
+    document.getElementById('m-cliente-id').innerHTML = allClientes.map(c=>`<option value="${c.id}">${escH(c.nome)}</option>`).join('');
     const d = new Date(); d.setDate(d.getDate()+7);
-    document.getElementById('m-vencimento').value = d.toISOString().split('T')[0];
+    document.getElementById('m-vencimento').value = isoLocal(d);
     const cm = hoje.getMonth() === 0 ? 12 : hoje.getMonth();
     const ca = hoje.getMonth() === 0 ? hoje.getFullYear() - 1 : hoje.getFullYear();
     document.getElementById('m-competencia').value = `${String(cm).padStart(2,'0')}/${ca}`;
@@ -2772,10 +2865,12 @@ const obrigacoes = {
 };
 const ocors = {sn:{bg:'var(--c-info-bg)',co:'var(--c-info-fg)'},lp:{bg:'var(--c-warn-bg)',co:'var(--c-warn-fg)'},ambos:{bg:'var(--c-ok-bg)',co:'var(--c-ok-fg)'}};
 
-function renderObrig() {
+async function renderObrig() {
+  const ref = await api('/api/obrigacoes/referencia');
+  const fonte = ref && !ref.erro ? ref : obrigacoes;
   ['sn','lp','ambos'].forEach(k => {
     const {bg,co} = ocors[k];
-    document.getElementById('obrig-'+k).innerHTML = obrigacoes[k].map(o=>`
+    document.getElementById('obrig-'+k).innerHTML = (fonte[k] || []).map(o=>`
       <div class="oi">
         <div class="oic" style="background:${bg};color:${co}">📋</div>
         <div style="flex:1">
@@ -2824,7 +2919,7 @@ function calcularAliquotaSimples() {
 async function loadReforma() {
   if (!allClientes.length) allClientes = await api('/api/clientes') || [];
   document.getElementById('rf-cliente').innerHTML = '<option value="">— Nenhum, calcular avulso —</option>' +
-    allClientes.map(c => `<option value="${c.id}">${c.nome}</option>`).join('');
+    allClientes.map(c => `<option value="${c.id}">${escH(c.nome)}</option>`).join('');
 }
 
 function selecionarClienteReforma() {
@@ -2927,6 +3022,209 @@ new MutationObserver(ms => ms.forEach(m => {
   if (m.target.nodeType === 1 && m.target.matches && m.target.matches('.card-title,.modal-title,.page-title')) limparTitulo(m.target);
   m.addedNodes.forEach(n => { if (n.nodeType === 1) { if (n.matches('.card-title,.modal-title,.page-title')) limparTitulo(n); limparTitulos(n); } });
 })).observe(document.body, { childList: true, subtree: true, characterData: false });
+
+
+// ================= DATAS SEM FUSO (melhorias 12/2026) =================
+// "Hoje" sempre atualizado (a aba pode ficar aberta de um dia para o outro) e datas no fuso do computador,
+// nunca em UTC (toISOString vira o dia seguinte depois das 21h).
+function isoLocal(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+setInterval(() => { const n = new Date(); if (isoLocal(n) !== isoLocal(hoje)) { hoje = n; } }, 60000);
+
+// ================= COMPETÊNCIA: baixa em lote =================
+let cpDados = null, cpSel = new Set();
+function cpOpcoes() {
+  const out = [], h = new Date();
+  let m = h.getMonth() + 1, a = h.getFullYear();  // competência atual = mês anterior
+  m -= 1; if (m === 0) { m = 12; a--; }
+  for (let i = -1; i < 13; i++) {
+    let mm = m - i, aa = a; while (mm < 1) { mm += 12; aa--; } while (mm > 12) { mm -= 12; aa++; }
+    out.push(`${String(mm).padStart(2,'0')}/${aa}`);
+  }
+  return out;
+}
+function abrirCompetencia(comp, obrig) {
+  showPage('competencia');
+  if (comp) { const s = document.getElementById('cp-comp'); if (![...s.options].some(o => o.value === comp)) s.add(new Option(comp, comp)); s.value = comp; }
+  loadCompetencia(obrig || '');
+}
+async function loadCompetencia(obrigFiltro) {
+  const sel = document.getElementById('cp-comp');
+  if (!sel.options.length) { cpOpcoes().forEach(c => sel.add(new Option(c, c))); sel.value = cpOpcoes()[1]; }
+  const reg = document.getElementById('cp-reg-box');
+  if (reg && !reg.innerHTML) reg.innerHTML = selRegimeHtml('cp-reg', 'renderCompetencia()');
+  cpSel.clear();
+  document.getElementById('cp-grade').innerHTML = '<div class="empty">Carregando…</div>';
+  const d = await api('/api/competencia?comp=' + encodeURIComponent(sel.value));
+  if (!d || d.erro) { document.getElementById('cp-grade').innerHTML = `<div class="empty">${escH(d?.erro || 'Erro ao carregar')}</div>`; return; }
+  cpDados = d;
+  const so = document.getElementById('cp-obrig');
+  const atual = obrigFiltro !== undefined ? obrigFiltro : so.value;
+  so.innerHTML = '<option value="">Obrigação: todas</option>' + d.obrigacoes.map(o => `<option value="${escH(o)}">${escH(o)}</option>`).join('');
+  so.value = d.obrigacoes.includes(atual) ? atual : '';
+  renderCompetencia();
+}
+function cpClientesFiltrados() {
+  if (!cpDados) return [];
+  const reg = document.getElementById('cp-reg')?.value || '';
+  const busca = document.getElementById('cp-busca').value;
+  const so = document.getElementById('cp-obrig').value;
+  const pend = document.getElementById('cp-so-pend').checked;
+  return cpDados.clientes.filter(c => (!reg || c.regime === reg) && bateBusca(busca, c.nome, '', c.codigo)
+    && (!so || c.tarefas[so]) && (!pend || Object.entries(c.tarefas).some(([n, t]) => (!so || n === so) && t.status !== 'Concluído')));
+}
+function cpCel(t) {
+  if (!t) return '<span style="color:var(--text3)">—</span>';
+  const ok = t.status === 'Concluído';
+  const cls = ok ? 'ok' : t.status === 'Em atraso' ? 'at' : 'pe';
+  const tip = `${t.status} · vence ${fmtD(t.vencimento)}${t.entrega_em ? ' · entregue ' + fmtD(t.entrega_em) : ''}${t.recibo ? ' · recibo ' + t.recibo : ''}${t.ret === 'Pendente' ? ' · a retificar' : ''}`;
+  return `<span class="cp-cel ${cls} ${cpSel.has(t.id) ? 'sel' : ''}" data-id="${t.id}" title="${escH(tip)}" onclick="cpClique(${t.id})">${ok ? '✓ ' + (t.entrega_em ? fmtD(t.entrega_em).slice(0, 5) : 'feito') : (cpSel.has(t.id) ? '☑ ' : '') + fmtD(t.vencimento).slice(0, 5)}${t.ret === 'Pendente' ? ' ↻' : ''}</span>`;
+}
+function renderCompetencia() {
+  if (!cpDados) return;
+  const so = document.getElementById('cp-obrig').value;
+  const cols = so ? [so] : cpDados.obrigacoes;
+  const lista = ordemAlfa(cpClientesFiltrados(), 'nome');
+  // Resumo: quantas feitas por obrigação (clientes filtrados)
+  const resumo = cols.map(n => {
+    const ts = lista.map(c => c.tarefas[n]).filter(Boolean);
+    const f = ts.filter(t => t.status === 'Concluído').length, at = ts.filter(t => t.status === 'Em atraso').length;
+    return { n, tot: ts.length, f, at };
+  });
+  const tot = resumo.reduce((a, r) => a + r.tot, 0), feitas = resumo.reduce((a, r) => a + r.f, 0);
+  document.getElementById('cp-resumo').innerHTML = `<b>${feitas}</b> de <b>${tot}</b> entregues (${tot ? Math.round(feitas / tot * 100) : 0}%) · ${lista.length} cliente(s) · competência ${escH(cpDados.competencia)}${cpDados.competencia === cpDados.atual ? ' (atual)' : ''}`;
+  if (!cpDados.obrigacoes.length) {
+    document.getElementById('cp-grade').innerHTML = `<div class="empty">Nenhuma obrigação gerada para ${escH(cpDados.competencia)}. Use o botão <b>Gerar obrigações desta competência</b>.</div>`;
+    cpAtualizarBotao(); return;
+  }
+  const th = cols.map((n, i) => { const r = resumo[i]; return `<th title="Clique para selecionar todas as pendentes desta obrigação" onclick="cpSelColuna(${i})" class="cp-th">
+      <div class="cp-th-nm">${escH(n)}</div><small>vence ${fmtD(cpDados.vencimentos[n]).slice(0, 5)}</small>
+      <div class="cp-prog"><i style="width:${r.tot ? r.f / r.tot * 100 : 0}%"></i></div><small>${r.f}/${r.tot}${r.at ? ` · <span style="color:var(--danger)">${r.at} atraso</span>` : ''}</small></th>`; }).join('');
+  const linhas = lista.map(c => `<tr><td class="cli" onclick="cpSelLinha(${c.id})" title="Clique para selecionar as pendentes deste cliente">
+      <span class="cli-num">Nº ${String(c.codigo || '').padStart(3, '0')}</span> <b>${escH(c.nome)}</b><br><small style="color:var(--text3)">${escH(c.regime || '')}</small></td>
+      ${cols.map(n => `<td>${cpCel(c.tarefas[n])}</td>`).join('')}</tr>`).join('');
+  document.getElementById('cp-grade').innerHTML = lista.length
+    ? `<div class="cp-wrap"><table class="cp-tbl"><thead><tr><th class="cli">Cliente</th>${th}</tr></thead><tbody>${linhas}</tbody></table></div>`
+    : '<div class="empty">Nenhum cliente nesse filtro.</div>';
+  cpAtualizarBotao();
+}
+function cpAtualizarBotao() {
+  const b = document.getElementById('cp-btn-lote');
+  b.textContent = `✓ Dar baixa nas selecionadas (${cpSel.size})`;
+  b.disabled = !cpSel.size;
+  document.getElementById('cp-btn-limpar').style.display = cpSel.size ? '' : 'none';
+}
+function cpAcharTarefa(id) {
+  for (const c of cpDados.clientes) for (const [n, t] of Object.entries(c.tarefas)) if (t.id === id) return { c, n, t };
+  return null;
+}
+async function cpClique(id) {
+  const x = cpAcharTarefa(id); if (!x) return;
+  if (x.t.status === 'Concluído') {
+    if (!confirm(`Desfazer a baixa de ${x.n} — ${x.c.nome}?\nEla volta para pendente (ou em atraso, se já venceu).`)) return;
+    const r = await api('/api/tarefas/reabrir-lote', { method: 'POST', body: JSON.stringify({ ids: [id] }) });
+    if (r?.erro) { toast('❌ ' + r.erro, 'erro'); return; }
+    toast('↩ Baixa desfeita'); loadCompetencia(); return;
+  }
+  cpSel.has(id) ? cpSel.delete(id) : cpSel.add(id);
+  const el = document.querySelector(`.cp-cel[data-id="${id}"]`);
+  if (el) el.outerHTML = cpCel(x.t);
+  cpAtualizarBotao();
+}
+function cpAlternar(ids) {
+  if (!ids.length) { toast('Nada pendente aqui'); return; }
+  const todos = ids.every(i => cpSel.has(i));
+  ids.forEach(i => todos ? cpSel.delete(i) : cpSel.add(i));
+  renderCompetencia();
+}
+function cpSelColuna(i) {
+  const so = document.getElementById('cp-obrig').value;
+  const n = (so ? [so] : cpDados.obrigacoes)[i];
+  cpAlternar(cpClientesFiltrados().map(c => c.tarefas[n]).filter(t => t && t.status !== 'Concluído').map(t => t.id));
+}
+function cpSelLinha(cid) {
+  const so = document.getElementById('cp-obrig').value;
+  const c = cpDados.clientes.find(x => x.id === cid); if (!c) return;
+  cpAlternar(Object.entries(c.tarefas).filter(([n, t]) => (!so || n === so) && t.status !== 'Concluído').map(([, t]) => t.id));
+}
+function cpLimparSel() { cpSel.clear(); renderCompetencia(); }
+function cpAbrirBaixa() {
+  if (!cpSel.size) return;
+  document.getElementById('bl-qtd').textContent = cpSel.size;
+  document.getElementById('bl-data').value = isoLocal();
+  document.getElementById('bl-recibo').value = '';
+  document.getElementById('modal-baixa-lote').classList.add('open');
+}
+async function cpConfirmarBaixa() {
+  const r = await api('/api/tarefas/concluir-lote', { method: 'POST', body: JSON.stringify({
+    ids: [...cpSel], entrega_em: document.getElementById('bl-data').value, recibo: document.getElementById('bl-recibo').value }) });
+  if (r?.erro) { toast('❌ ' + r.erro, 'erro'); return; }
+  document.getElementById('modal-baixa-lote').classList.remove('open');
+  toast('✅ ' + r.mensagem);
+  loadCompetencia();
+}
+async function cpGerar() {
+  const [m, a] = document.getElementById('cp-comp').value.split('/').map(Number);
+  if (!confirm(`Gerar as obrigações da competência ${String(m).padStart(2,'0')}/${a} para todos os clientes ativos?\nAs que já existem não são duplicadas.`)) return;
+  const r = await api('/api/obrigacoes/gerar-mes', { method: 'POST', body: JSON.stringify({ mes: m, ano: a }) });
+  if (r?.erro) { toast('❌ ' + r.erro, 'erro'); return; }
+  toast(`✅ ${r.criadas} obrigação(ões) criada(s)`);
+  loadCompetencia();
+}
+
+// ================= CLIENTES INATIVOS =================
+async function abrirInativos() {
+  const el = document.getElementById('inativos-lista');
+  el.innerHTML = '<div class="empty">Carregando…</div>';
+  document.getElementById('modal-inativos').classList.add('open');
+  const l = await api('/api/clientes/inativos');
+  if (!Array.isArray(l)) { el.innerHTML = `<div class="empty">${escH(l?.erro || 'Erro')}</div>`; return; }
+  el.innerHTML = l.length ? l.map(c => `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border)">
+      <div><span class="cli-num">Nº ${String(c.codigo || '').padStart(3, '0')}</span> <b>${escH(c.nome)}</b>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">${escH(c.regime)}${c.cnpj ? ' · ' + escH(c.cnpj) : ''} · inativado em ${fmtD(c.inativado_em)} · ${c.qtd_tarefas} tarefa(s) e ${c.qtd_financeiro} lançamento(s) guardados</div></div>
+      <button class="btn btn-sec btn-sm" onclick="reativarCliente(${c.id})">↩ Reativar</button></div>`).join('')
+    : '<div class="empty">Nenhum cliente inativo.</div>';
+}
+async function reativarCliente(id) {
+  const r = await api(`/api/clientes/${id}/reativar`, { method: 'POST' });
+  if (r?.erro) { toast('❌ ' + r.erro, 'erro'); return; }
+  toast('✅ ' + r.mensagem);
+  abrirInativos(); loadClientes();
+}
+
+// ================= SEGURANÇA E BACKUP =================
+async function loadSeguranca() {
+  const el = document.getElementById('cfg-seg');
+  if (!el) return;
+  const s = await api('/api/seguranca');
+  if (!s || s.erro) { el.innerHTML = `<div class="empty">${escH(s?.erro || 'Erro')}</div>`; return; }
+  const item = (ok, titulo, texto) => `<div class="seg-item ${ok === true ? 'ok' : ok === false ? 'ruim' : 'neutro'}"><span>${ok === true ? '✓' : ok === false ? '!' : '•'}</span><div><b>${titulo}</b><small>${texto}</small></div></div>`;
+  const chaveOk = s.chave_certificados === 'CERT_MASTER_KEY';
+  el.innerHTML = [
+    item(!s.senha_padrao, 'Senha de login', s.senha_padrao ? 'Ainda existe usuário com a senha padrão admin123. Troque no quadro "Senha de login" abaixo.' : 'Nenhum usuário com a senha padrão.'),
+    item(chaveOk || !s.certificados, 'Chave dos certificados A1', chaveOk
+      ? `Protegidos pela variável CERT_MASTER_KEY (${s.certificados} certificado(s)).`
+      : `${s.certificados} certificado(s) protegidos por ${s.chave_certificados === 'SESSION_SECRET' ? 'SESSION_SECRET' : 'um texto fixo que está no código público'}. No Render: Environment › Add Environment Variable › nome <b>CERT_MASTER_KEY</b>, valor um texto longo e aleatório (guarde uma cópia). Ao reiniciar, o sistema regrava os certificados sozinho.`),
+    item(s.dias_sem_backup !== null && s.dias_sem_backup <= 7, 'Backup', s.ultimo_backup ? `Último backup baixado em ${fmtD(s.ultimo_backup.slice(0, 10))} (há ${s.dias_sem_backup} dia(s)). Recomendo baixar toda semana.` : 'Nenhum backup baixado ainda.'),
+    item(s.trava_repetidos, 'Trava contra tarefas repetidas', s.trava_repetidos ? 'Ativa: a mesma obrigação não entra duas vezes na mesma competência.' : 'Ainda não ativa. Use "Limpar tarefas duplicadas" no menu ⋯ do topo.'),
+    item(s.email ? true : null, 'Alerta diário por e-mail', s.email ? `Envio configurado (${s.email}).` : 'Sem envio configurado no servidor. O Render gratuito bloqueia SMTP: o caminho é criar uma conta grátis no Resend ou Brevo e colocar a chave (RESEND_API_KEY ou BREVO_API_KEY) nas variáveis do Render.'),
+    item(null, 'Banco de dados', `${s.banco_mb ?? '?'} MB usados (o plano gratuito do Neon vai até 512 MB) · ${s.documentos} documento(s), ${s.documentos_mb ?? 0} MB.`),
+    item(s.rotina_diaria ? true : null, 'Rotina diária', s.rotina_diaria ? `Última execução: ${fmtD(s.rotina_diaria.dia)} · ${escH(s.rotina_diaria.ultimo_resultado || '')}` : 'Ainda não rodou hoje (roda sozinha quando o sistema é aberto, a partir das 6h).'),
+  ].join('');
+}
+function baixarBackup(docs) {
+  toast('⏳ Preparando o backup…');
+  window.location.href = '/api/backup' + (docs ? '?docs=1' : '');
+  setTimeout(loadSeguranca, 5000);
+}
+async function enviarResumoAgora() {
+  const r = await api('/api/config-email/enviar-agora', { method: 'POST' });
+  toast(r?.erro ? '❌ ' + r.erro : (r?.mensagem || 'Feito'), r?.erro ? 'erro' : 'ok');
+  loadConfig();
+}
+function irParaCliente(id) {
+  showPage('clientes');
+  setTimeout(() => abrirCliente(id), 400);
+}
 
 // ================= RETIFICAÇÕES =================
 let retCache = {};          // id -> tarefa (para abrir os modais de qualquer tela)
@@ -3978,6 +4276,7 @@ function numeroBR(v) {
   let t = String(v || '').replace(/[R$\s]/g, '');
   if (!t) return 0;
   if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');   // 1.500 = mil e quinhentos
   const n = parseFloat(t); return isFinite(n) && n > 0 ? n : 0;
 }
 function lerTabelaCsv(texto) {

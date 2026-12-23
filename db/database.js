@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_URL ? { rejectUnauthorized: false } : false
+  ssl: process.env.DATABASE_URL && process.env.PGSSLMODE !== 'disable' ? { rejectUnauthorized: false } : false
 });
 
 async function run(sql, params = []) {
@@ -240,10 +240,12 @@ async function init() {
   const cfg = await get('SELECT id FROM config_email WHERE id=1');
   if (!cfg) await pool.query('INSERT INTO config_email (id) VALUES (1) ON CONFLICT DO NOTHING');
 
-  const admin = await get('SELECT id FROM usuarios WHERE email=$1', ['admin@contafacil.com']);
-  if (!admin) {
-    const hash = bcrypt.hashSync('admin123', 10);
-    await pool.query('INSERT INTO usuarios (nome,email,senha) VALUES ($1,$2,$3)', ['Administrador', 'admin@contafacil.com', hash]);
+  // Usuário inicial: só é criado num banco novo, sem nenhum usuário. A senha vem de ADMIN_PASSWORD
+  // (ou é a padrão, e o sistema mostra o aviso para trocar no primeiro acesso).
+  const temUsuario = await get('SELECT COUNT(*)::int AS c FROM usuarios');
+  if (!temUsuario || !temUsuario.c) {
+    const hash = bcrypt.hashSync(process.env.ADMIN_PASSWORD || 'admin123', 10);
+    await pool.query('INSERT INTO usuarios (nome,email,senha) VALUES ($1,$2,$3)', ['Administrador', process.env.ADMIN_EMAIL || 'admin@contafacil.com', hash]);
   }
 
   // ---- Portal do cliente, documentos e protocolo de entrega ----
@@ -295,7 +297,109 @@ async function init() {
     )
   `);
 
+  // ---- Melhorias 12/2026: inativar cliente, status do e-mail, backup, índices, prazos ----
+  await pool.query(`ALTER TABLE clientes ADD COLUMN IF NOT EXISTS inativado_em TIMESTAMP`);
+  for (const col of ['ultimo_envio_em TIMESTAMP', 'ultimo_envio_ok INTEGER', 'ultimo_envio_msg TEXT'])
+    await pool.query(`ALTER TABLE config_email ADD COLUMN IF NOT EXISTS ${col}`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS config_sistema (chave TEXT PRIMARY KEY, valor TEXT, atualizado_em TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS tarefas_cliente_idx ON tarefas(cliente_id)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS tarefas_competencia_idx ON tarefas(competencia)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS tarefas_vencimento_idx ON tarefas(vencimento)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS tarefas_status_idx ON tarefas(status)`);
+  await pool.query(`CREATE INDEX IF NOT EXISTS financeiro_cliente_mes_idx ON financeiro(cliente_id, mes_referencia)`);
+  try { await migrarPrazos(); } catch (e) { console.error('Correção de prazos:', e.message); }
+  try { await removerDuplicatas(); } catch (e) { console.error('Duplicatas:', e.message); }
+  await criarIndicesUnicos();
+
   console.log('Banco PostgreSQL inicializado');
 }
 
-module.exports = { pool, run, get, all, init };
+// Impede tarefa repetida (mesmo cliente, obrigação e competência) e honorário repetido no mês.
+// Se ainda houver repetidos o índice não é criado; o botão "Limpar tarefas duplicadas" resolve e tenta de novo.
+async function criarIndicesUnicos() {
+  const resultado = {};
+  try {
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS tarefas_unica_idx ON tarefas(cliente_id, nome, competencia) WHERE competencia IS NOT NULL AND competencia <> ''`);
+    resultado.tarefas = true;
+  } catch (e) { resultado.tarefas = false; console.warn('Índice único de tarefas não criado:', e.message); }
+  try {
+    await pool.query(`CREATE UNIQUE INDEX IF NOT EXISTS financeiro_unico_idx ON financeiro(cliente_id, mes_referencia)`);
+    resultado.financeiro = true;
+  } catch (e) { resultado.financeiro = false; console.warn('Índice único do financeiro não criado:', e.message); }
+  return resultado;
+}
+
+// Remove tarefas repetidas mantendo a melhor: concluída > com recibo > com documento > em andamento > a mais antiga.
+// Só considera repetidas as que têm competência preenchida (tarefas avulsas de mesmo nome não são mexidas).
+async function removerDuplicatas() {
+  const r = await pool.query(`
+    WITH ranq AS (
+      SELECT t.id, ROW_NUMBER() OVER (
+        PARTITION BY t.cliente_id, t.nome, t.competencia
+        ORDER BY (t.status = 'Concluído') DESC,
+                 (COALESCE(t.entrega_recibo,'') <> '' OR COALESCE(t.ret_recibo,'') <> '') DESC,
+                 EXISTS (SELECT 1 FROM documentos d WHERE d.tarefa_id = t.id) DESC,
+                 (t.status = 'Em andamento') DESC,
+                 t.id ASC) AS pos
+      FROM tarefas t
+      WHERE t.competencia IS NOT NULL AND t.competencia <> '')
+    DELETE FROM tarefas WHERE id IN (SELECT id FROM ranq WHERE pos > 1)`);
+  // Honorário repetido no mesmo mês: mantém o pago (ou o mais antigo)
+  const f = await pool.query(`
+    WITH ranq AS (
+      SELECT id, ROW_NUMBER() OVER (PARTITION BY cliente_id, mes_referencia ORDER BY (status = 'Pago') DESC, id ASC) AS pos
+      FROM financeiro)
+    DELETE FROM financeiro WHERE id IN (SELECT id FROM ranq WHERE pos > 1)`);
+  if (r.rowCount || f.rowCount) console.log(`Duplicatas removidas: ${r.rowCount} tarefa(s), ${f.rowCount} honorário(s)`);
+  return { tarefas: r.rowCount, financeiro: f.rowCount };
+}
+
+// Correção única das tarefas já geradas com as regras antigas (DCTF mensal, DASN-SIMEI todo mês,
+// IRPJ/CSLL mensal no Presumido, prazos sem dia útil). Só mexe no que NÃO foi concluído.
+async function migrarPrazos() {
+  const NOME = 'prazos_2026_12';
+  const ja = await pool.query(`SELECT 1 FROM migracoes WHERE nome=$1`, [NOME]);
+  if (ja.rows.length) return;
+  const { RENOMEAR, vencimentoPorNome } = require('../services/prazos');
+  const log = [];
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    // 1) Nomes antigos -> novos (se já existir a nova para a mesma competência, a antiga pendente sai)
+    for (const [antigo, novo] of Object.entries(RENOMEAR)) {
+      const ren = await client.query(`UPDATE tarefas t SET nome=$2 WHERE t.nome=$1 AND NOT EXISTS (
+          SELECT 1 FROM tarefas x WHERE x.cliente_id=t.cliente_id AND x.nome=$2 AND COALESCE(x.competencia,'')=COALESCE(t.competencia,''))`, [antigo, novo]);
+      const del = await client.query(`DELETE FROM tarefas WHERE nome=$1 AND status<>'Concluído'`, [antigo]);
+      if (ren.rowCount || del.rowCount) log.push(`${antigo} → ${novo}: ${ren.rowCount} renomeada(s)${del.rowCount ? `, ${del.rowCount} repetida(s) removida(s)` : ''}`);
+    }
+    // 2) DASN-SIMEI gerada todo mês (é anual): sai a pendente
+    const dasn = await client.query(`DELETE FROM tarefas WHERE nome='DASN-SIMEI' AND status<>'Concluído' AND competencia ~ '^[0-9]{2}/[0-9]{4}$'`);
+    if (dasn.rowCount) log.push(`DASN-SIMEI mensal removida: ${dasn.rowCount} (agora é gerada uma vez por ano, vence em 31/05)`);
+    // 3) IRPJ/CSLL do Presumido é trimestral: fica só nos meses 03, 06, 09 e 12
+    const irDel = await client.query(`DELETE FROM tarefas t USING clientes c WHERE c.id=t.cliente_id AND c.regime='Lucro Presumido'
+        AND t.nome='IRPJ/CSLL — Estimativa' AND t.status<>'Concluído' AND substring(t.competencia,1,2) NOT IN ('03','06','09','12')`);
+    const irRen = await client.query(`UPDATE tarefas t SET nome='IRPJ/CSLL trimestral' FROM clientes c WHERE c.id=t.cliente_id AND c.regime='Lucro Presumido'
+        AND t.nome='IRPJ/CSLL — Estimativa' AND t.status<>'Concluído' AND NOT EXISTS (
+          SELECT 1 FROM tarefas x WHERE x.cliente_id=t.cliente_id AND x.nome='IRPJ/CSLL trimestral' AND x.competencia=t.competencia)`);
+    if (irDel.rowCount || irRen.rowCount) log.push(`IRPJ/CSLL do Presumido: ${irDel.rowCount} mensal(is) removida(s), ${irRen.rowCount} virou(aram) trimestral`);
+    // 4) Recalcula o vencimento das pendentes pelas regras novas (dia útil, feriado, 10º dia útil etc.)
+    const pend = await client.query(`SELECT id, nome, competencia, to_char(vencimento,'YYYY-MM-DD') AS venc FROM tarefas
+        WHERE status<>'Concluído' AND competencia ~ '^[0-9]{2}/[0-9]{4}$'`);
+    let ajustadas = 0;
+    for (const t of pend.rows) {
+      const novo = vencimentoPorNome(t.nome, t.competencia);
+      if (novo && novo !== t.venc) { await client.query('UPDATE tarefas SET vencimento=$1 WHERE id=$2', [novo, t.id]); ajustadas++; }
+    }
+    if (ajustadas) log.push(`Vencimentos recalculados (dia útil e feriados): ${ajustadas}`);
+    await client.query(`INSERT INTO migracoes (nome) VALUES ($1) ON CONFLICT DO NOTHING`, [NOME]);
+    if (log.length) await client.query(`INSERT INTO notificacoes (titulo, mensagem, tipo) VALUES ($1,$2,'info')`,
+      ['Prazos das obrigações atualizados', log.join(' · ')]);
+    await client.query('COMMIT');
+    if (log.length) console.log('Correção de prazos:', log.join(' | '));
+  } catch (e) {
+    await client.query('ROLLBACK');
+    throw e;
+  } finally { client.release(); }
+}
+
+module.exports = { pool, run, get, all, init, removerDuplicatas, criarIndicesUnicos };

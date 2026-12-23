@@ -9,9 +9,8 @@ const { get, run, init } = require('./db/database');
 const apiRouter = require('./routes/api');
 const documentosRouter = require('./routes/documentos');
 const portalRouter = require('./routes/portal');
-const { enviarAlertaDiario } = require('./services/email');
-const { gerarNotificacoesOpcoes } = require('./services/opcoes');
-const { gerarNotificacoesRetificacao } = require('./services/retificacoes');
+const rotina = require('./services/rotina');
+const { migrarChaveCertificados } = require('./services/sefaz');
 
 // Monitor Fiscal (arquivo novo). Se por algum motivo faltar, o resto do sistema segue funcionando.
 let monitorRouter = null;
@@ -75,8 +74,34 @@ app.use(session({
   resave: false,
   saveUninitialized: false,
   rolling: true, // renova a validade a cada uso: só desloga depois de SESSAO_DIAS sem abrir o sistema
-  cookie: { maxAge: SESSAO_DIAS * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax' }
+  // No Render (HTTPS) o cookie só trafega criptografado
+  cookie: { maxAge: SESSAO_DIAS * 24 * 60 * 60 * 1000, httpOnly: true, sameSite: 'lax', secure: !!process.env.RENDER }
 }));
+
+// ---- Limite de tentativas de senha (login e financeiro) ----
+// 5 erros em 15 minutos por e-mail+IP, ou 20 por IP, bloqueiam novas tentativas por 15 minutos.
+const TENTATIVAS = new Map();
+const JANELA_MS = 15 * 60 * 1000;
+function chavesTentativa(req, extra) { const ip = req.ip || 'ip'; return [`${ip}|${String(extra || '').toLowerCase()}`, ip]; }
+function bloqueado(req, extra) {
+  const agora = Date.now();
+  const [k1, k2] = chavesTentativa(req, extra);
+  const a = TENTATIVAS.get(k1), b = TENTATIVAS.get(k2);
+  const ativo = (x, max) => x && agora - x.inicio < JANELA_MS && x.qtd >= max;
+  if (ativo(a, 5)) return Math.ceil((a.inicio + JANELA_MS - agora) / 60000);
+  if (ativo(b, 20)) return Math.ceil((b.inicio + JANELA_MS - agora) / 60000);
+  return 0;
+}
+function registrarErro(req, extra) {
+  const agora = Date.now();
+  for (const k of chavesTentativa(req, extra)) {
+    const x = TENTATIVAS.get(k);
+    if (!x || agora - x.inicio >= JANELA_MS) TENTATIVAS.set(k, { inicio: agora, qtd: 1 }); else x.qtd++;
+  }
+  if (TENTATIVAS.size > 5000) for (const [k, x] of TENTATIVAS) if (agora - x.inicio >= JANELA_MS) TENTATIVAS.delete(k);
+}
+function limparErros(req, extra) { TENTATIVAS.delete(chavesTentativa(req, extra)[0]); }
+app.locals.tentativas = { bloqueado, registrarErro, limparErros };
 
 function autenticar(req, res, next) {
   if (req.session?.usuario) return next();
@@ -91,12 +116,21 @@ app.get('/login', (req, res) => {
 
 app.post('/login', async (req, res) => {
   try {
-    const { email, senha } = req.body;
-    const usuario = await get('SELECT * FROM usuarios WHERE email=?', [email]);
-    if (!usuario || !bcrypt.compareSync(senha, usuario.senha))
+    const email = String(req.body.email || '').trim().toLowerCase(), senha = String(req.body.senha || '');
+    const min = bloqueado(req, email);
+    if (min) return res.status(429).json({ erro: `Muitas tentativas. Tente de novo em ${min} minuto(s).` });
+    const usuario = await get('SELECT * FROM usuarios WHERE lower(email)=?', [email]);
+    if (!usuario || !(await bcrypt.compare(senha, usuario.senha))) {
+      registrarErro(req, email);
       return res.status(401).json({ erro: 'E-mail ou senha incorretos' });
-    req.session.usuario = { id: usuario.id, nome: usuario.nome, email: usuario.email };
-    res.json({ ok: true, nome: usuario.nome });
+    }
+    limparErros(req, email);
+    // Nova sessão a cada login (evita reaproveitar um identificador antigo)
+    req.session.regenerate(err => {
+      if (err) return res.status(500).json({ erro: 'Não foi possível iniciar a sessão.' });
+      req.session.usuario = { id: usuario.id, nome: usuario.nome, email: usuario.email };
+      req.session.save(() => res.json({ ok: true, nome: usuario.nome }));
+    });
   } catch(e) { res.status(500).json({ erro: e.message }); }
 });
 
@@ -112,9 +146,12 @@ app.post('/api/minha-senha', autenticar, async (req, res) => {
     const atual = String(req.body.atual || ''), nova = String(req.body.nova || '');
     if (nova.length < 8) return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres.' });
     if (nova === 'admin123') return res.status(400).json({ erro: 'Escolha uma senha diferente da senha padrão.' });
+    const min = bloqueado(req, 'minha-senha');
+    if (min) return res.status(429).json({ erro: `Muitas tentativas. Tente de novo em ${min} minuto(s).` });
     const u = await get('SELECT senha FROM usuarios WHERE id=?', [req.session.usuario.id]);
-    if (!u || !bcrypt.compareSync(atual, u.senha)) return res.status(400).json({ erro: 'Senha atual incorreta.' });
-    await run('UPDATE usuarios SET senha=? WHERE id=?', [bcrypt.hashSync(nova, 10), req.session.usuario.id]);
+    if (!u || !(await bcrypt.compare(atual, u.senha))) { registrarErro(req, 'minha-senha'); return res.status(400).json({ erro: 'Senha atual incorreta.' }); }
+    await run('UPDATE usuarios SET senha=? WHERE id=?', [await bcrypt.hash(nova, 10), req.session.usuario.id]);
+    if (apiRouter.limparAvisos) apiRouter.limparAvisos();
     res.json({ mensagem: 'Senha de login alterada' });
   } catch(e) { res.status(500).json({ erro: e.message }); }
 });
@@ -122,32 +159,37 @@ app.post('/api/minha-senha', autenticar, async (req, res) => {
 app.get('/api/senha-padrao', autenticar, async (req, res) => {
   try {
     const u = await get('SELECT senha FROM usuarios WHERE id=?', [req.session.usuario.id]);
-    res.json({ padrao: !!(u && bcrypt.compareSync('admin123', u.senha)) });
+    res.json({ padrao: !!(u && (await bcrypt.compare('admin123', u.senha))) });
   } catch(e) { res.status(500).json({ erro: e.message }); }
 });
 
 app.use('/portal', portalRouter); // portal do cliente: acesso por link pessoal, sem login
+app.use('/api', autenticar, rotina.middleware); // atrasos sempre em dia + rotina diária, mesmo se o servidor dormiu
 if (monitorRouter) app.use('/api/monitor-fiscal', autenticar, monitorRouter);
 app.use('/api', autenticar, documentosRouter);
 app.use('/api', autenticar, apiRouter);
 app.get('/', autenticar, (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-cron.schedule('0 7 * * *', async () => {
-  const cfg = await get('SELECT * FROM config_email WHERE id=1');
-  if (cfg?.ativo) await enviarAlertaDiario();
-}, { timezone: 'America/Sao_Paulo' });
+// Se o servidor estiver acordado nesses horários, as rotinas rodam na hora certa.
+// Se estiver dormindo, rodam assim que o sistema for aberto (rotina.middleware).
+cron.schedule('5 0 * * *', () => rotina.atualizarAtrasos({ forcar: true }).catch(e => console.error('Atrasos:', e.message)), { timezone: 'America/Sao_Paulo' });
+cron.schedule('5 7 * * *', () => rotina.rotinaDiaria({ forcar: false }).catch(e => console.error('Rotina diária:', e.message)), { timezone: 'America/Sao_Paulo' });
 
-cron.schedule('5 7 * * *', async () => {
-  try { await gerarNotificacoesOpcoes(); } catch (e) { console.error('Alertas opções:', e.message); }
-  try { await gerarNotificacoesRetificacao(); } catch (e) { console.error('Alertas retificação:', e.message); }
-}, { timezone: 'America/Sao_Paulo' });
+// Rota para um agendador externo gratuito (ex.: cron-job.org) acordar o sistema às 7h e rodar a rotina.
+// Só funciona com a variável ROTINA_TOKEN definida no Render: GET /rotina/<ROTINA_TOKEN>
+app.get('/rotina/:token', async (req, res) => {
+  if (!process.env.ROTINA_TOKEN || req.params.token !== process.env.ROTINA_TOKEN) return res.status(404).end();
+  await rotina.atualizarAtrasos({ forcar: true }).catch(() => {});
+  await rotina.rotinaDiaria().catch(() => {});
+  res.json({ ok: true });
+});
 
-cron.schedule('0 0 * * *', async () => {
-  const hoje = new Date().toISOString().split('T')[0];
-  await run(`UPDATE tarefas SET status='Em atraso',atualizado_em=CURRENT_TIMESTAMP WHERE vencimento<? AND status IN ('Pendente','Em andamento')`, [hoje]);
-}, { timezone: 'America/Sao_Paulo' });
+process.on('unhandledRejection', e => console.error('Erro não tratado:', e && e.message ? e.message : e));
 
-init().then(() => {
+init().then(async () => {
+  try { await migrarChaveCertificados(); } catch (e) { console.error('Chave dos certificados:', e.message); }
+  rotina.atualizarAtrasos({ forcar: true }).catch(e => console.error('Atrasos:', e.message));
+  setTimeout(() => rotina.rotinaDiaria().catch(() => {}), 20000);
   app.listen(PORT, () => {
     console.log('');
     console.log('╔══════════════════════════════════════════╗');

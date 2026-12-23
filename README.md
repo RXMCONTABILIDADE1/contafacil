@@ -66,56 +66,24 @@ npm start
 ### 7. Acesse no navegador
 Abra: **http://localhost:3000**
 
-**Login padrão:**
-- E-mail: `admin@contafacil.com`
-- Senha: `admin123`
+No primeiro acesso de um banco novo é criado um usuário inicial (veja `ADMIN_EMAIL` e `ADMIN_PASSWORD` no `.env.example`). Troque a senha em **Configurações > Senha de login**.
 
 ---
 
 ## Funcionalidades
 
-- Dashboard com métricas em tempo real
-- Gestão de tarefas e obrigações (criar, editar, mudar status, excluir)
-- Calendário fiscal mensal com filtro por regime
-- Cadastro de clientes (Simples Nacional e Lucro Presumido)
-- Notificações automáticas de prazo
-- **Alertas por e-mail** automáticos todos os dias às 7h
-- **Atualização automática** de status "Em atraso" à meia-noite
-- Exportação CSV de todas as tarefas
-- Configuração de e-mail pelo painel web
-- Banco de dados SQLite local (arquivo `db/contafacil.db`)
-
----
-
-## Obrigações cadastradas
-
-### Simples Nacional
-- DAS, PGDAS-D, DEFIS, DeSTDA
-
-### Lucro Presumido
-- DCTF Mensal, IRPJ/CSLL Estimativa, ECF, ECD, SPED Contribuições, SPED Fiscal, DARF PIS/COFINS
-
-### Comuns a ambos
-- e-Social, EFD-REINF, DCTFWeb, DIRF, RAIS, CAGED, Folha de Pagamento, FGTS
-
----
-
-## Iniciar automaticamente com o Windows
-
-Para o sistema iniciar junto com o Windows:
-1. Instale o `pm2`: `npm install -g pm2`
-2. Inicie com pm2: `pm2 start server.js --name contafacil`
-3. Configure para iniciar com o Windows: `pm2 startup` (siga as instruções)
-4. Salve: `pm2 save`
+- Dashboard da competência, clientes em atraso, agenda, retificações e avisos de segurança
+- **Competência**: grade clientes × obrigações com baixa em lote (data e recibo)
+- Obrigações geradas por regime e folha, com prazos de 2026/2027, dia útil e feriados (`services/prazos.js`)
+- "Em atraso" calculado sempre que o sistema é aberto (o servidor gratuito dorme)
+- Clientes: cadastro, importação CSV, inativar/reativar sem perder histórico
+- Financeiro com senha, Opções 2027, CCT, Monitor Fiscal, portal do cliente e documentos
+- Resumo diário por e-mail (Resend, Brevo ou SMTP)
+- **Backup** completo em JSON em Configurações > Segurança e backup
+- Banco PostgreSQL (Neon) · hospedagem Render
 
 ---
 
 ## Backup dos dados
 
-O banco de dados fica em `db/contafacil.db`. Faça backup periódico desse arquivo.
-
----
-
-## Suporte
-
-Sistema gerado por ContaFácil · Node.js + SQLite + Express
+Em **Configurações > Segurança e backup**, baixe o backup toda semana e guarde em local seguro.
