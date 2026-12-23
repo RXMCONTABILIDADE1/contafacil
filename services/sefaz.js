@@ -26,28 +26,66 @@ const UF_PARA_CODIGO = {
 
 // --- Criptografia do certificado/senha em repouso (AES-256-GCM) ---
 
+// A chave vem da variável CERT_MASTER_KEY (recomendado: um texto longo e aleatório, só para isso).
+// Sem ela, cai no SESSION_SECRET e, por último, num texto fixo que está no código (inseguro: o código é público).
+const SEGREDO_PADRAO = 'contafacil-secret-2024';
+function origemChave() {
+  if (process.env.CERT_MASTER_KEY) return 'CERT_MASTER_KEY';
+  if (process.env.SESSION_SECRET) return 'SESSION_SECRET';
+  return 'padrao';
+}
+const derivar = segredo => crypto.createHash('sha256').update(segredo).digest();
 function chaveMestra() {
-  const segredo = process.env.CERT_MASTER_KEY || process.env.SESSION_SECRET || 'contafacil-secret-2024';
-  return crypto.createHash('sha256').update(segredo).digest();
+  return derivar(process.env.CERT_MASTER_KEY || process.env.SESSION_SECRET || SEGREDO_PADRAO);
+}
+// Chaves antigas que podem ter sido usadas para gravar certificados antes da CERT_MASTER_KEY existir
+function chavesAntigas() {
+  return [process.env.SESSION_SECRET, SEGREDO_PADRAO].filter(Boolean).map(derivar);
 }
 
-function criptografar(valor) {
+function criptografar(valor, chave = chaveMestra()) {
   const dado = Buffer.isBuffer(valor) ? valor : Buffer.from(String(valor), 'utf8');
   const iv = crypto.randomBytes(12);
-  const cifra = crypto.createCipheriv(ALGO, chaveMestra(), iv);
+  const cifra = crypto.createCipheriv(ALGO, chave, iv);
   const cifrado = Buffer.concat([cifra.update(dado), cifra.final()]);
   const tag = cifra.getAuthTag();
   return Buffer.concat([iv, tag, cifrado]).toString('base64');
 }
 
-function descriptografar(base64) {
+function descriptografar(base64, chave = chaveMestra()) {
   const dado = Buffer.from(base64, 'base64');
   const iv = dado.subarray(0, 12);
   const tag = dado.subarray(12, 28);
   const cifrado = dado.subarray(28);
-  const decifra = crypto.createDecipheriv(ALGO, chaveMestra(), iv);
+  const decifra = crypto.createDecipheriv(ALGO, chave, iv);
   decifra.setAuthTag(tag);
   return Buffer.concat([decifra.update(cifrado), decifra.final()]);
+}
+
+// Ao subir com CERT_MASTER_KEY: regrava com a chave nova os certificados que ainda estão com a chave antiga.
+// Assim basta criar a variável no Render; nada precisa ser cadastrado de novo.
+async function migrarChaveCertificados() {
+  const { all } = require('../db/database');
+  const certs = await all('SELECT id, pfx_encrypted, senha_encrypted FROM certificados_digitais');
+  const resumo = { total: certs.length, ok: 0, migrados: 0, ilegiveis: 0 };
+  for (const c of certs) {
+    try { descriptografar(c.senha_encrypted); resumo.ok++; continue; } catch (e) { /* não abre com a chave atual */ }
+    let migrou = false;
+    if (process.env.CERT_MASTER_KEY) {
+      for (const antiga of chavesAntigas()) {
+        try {
+          const pfx = descriptografar(c.pfx_encrypted, antiga);
+          const senha = descriptografar(c.senha_encrypted, antiga);
+          await run('UPDATE certificados_digitais SET pfx_encrypted=?, senha_encrypted=? WHERE id=?', [criptografar(pfx), criptografar(senha), c.id]);
+          migrou = true; break;
+        } catch (e) { /* tenta a próxima */ }
+      }
+    }
+    if (migrou) resumo.migrados++; else resumo.ilegiveis++;
+  }
+  if (resumo.migrados) console.log(`Certificados regravados com a CERT_MASTER_KEY: ${resumo.migrados}`);
+  if (resumo.ilegiveis) console.warn(`Certificados que não abrem com nenhuma chave conhecida: ${resumo.ilegiveis}`);
+  return resumo;
 }
 
 // --- Cadastro do certificado do cliente ---
@@ -219,4 +257,4 @@ async function sincronizarNotas(cliente) {
   };
 }
 
-module.exports = { salvarCertificado, sincronizarNotas };
+module.exports = { salvarCertificado, sincronizarNotas, migrarChaveCertificados, origemChave };

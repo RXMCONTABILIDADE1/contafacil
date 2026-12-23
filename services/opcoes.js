@@ -73,7 +73,8 @@ async function listarCampanha(ano) {
               WHERE o.ano = ? AND c.ativo = 1 ORDER BY c.nome`, [ano]);
 }
 
-// Roda todo dia às 7h: gera notificações quando faltam 5, 1 ou 0 dias (e 10 dias para a decisão de 20/11)
+// Roda uma vez por dia (rotina diária): avisa quando faltam 5, 1 ou 0 dias (e 10 dias para a confirmação).
+// Usa faixas ("faltam 5 dias ou menos") para não perder o aviso se o servidor estiver dormindo no dia exato.
 async function gerarNotificacoesOpcoes() {
   const hoje = new Date();
   const anos = [hoje.getFullYear() + 1, hoje.getFullYear()];
@@ -81,10 +82,12 @@ async function gerarNotificacoesOpcoes() {
     const linhas = await listarCampanha(ano);
     if (!linhas.length) continue;
     for (const a of montarAlertas(linhas, ano)) {
+      if (a.dias < 0) continue;
       const marcos = a.tipo === 'confirmacao' ? [10, 5, 1, 0] : [5, 1, 0];
-      if (!marcos.includes(a.dias)) continue;
-      const titulo = `Opções ${ano}: ${a.dias === 0 ? 'vence HOJE' : 'faltam ' + a.dias + ' dia(s)'}`;
-      const ja = await get(`SELECT id FROM notificacoes WHERE titulo=? AND mensagem=? AND criado_em::date = CURRENT_DATE`, [titulo, a.texto]);
+      const faixa = marcos.filter(m => a.dias <= m).pop();
+      if (faixa === undefined) continue;
+      const titulo = `Opções ${ano}: ${faixa === 0 ? 'vence HOJE' : faixa === 1 ? 'vence amanhã' : 'faltam ' + faixa + ' dias ou menos'} (${String(a.data).split('-').reverse().join('/')})`;
+      const ja = await get(`SELECT id FROM notificacoes WHERE titulo=?`, [titulo]);
       if (!ja) await run(`INSERT INTO notificacoes (titulo, mensagem, tipo) VALUES (?,?,?) RETURNING id`, [titulo, a.texto, 'alerta']);
     }
   }
